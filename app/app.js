@@ -34,7 +34,7 @@
   // --- 1. услуги ---
   var TERMS = { spravki: "обычно 2–3 недели, официально до 30 дней", pismo: "до 1 месяца",
                 zadanie: "оформим по доверенности или пришлём инструкцию, как заказать самому",
-                egrn: "можно и отдельно; обычно от нескольких часов до двух дней" };
+                egrn: "официальная, с планом помещения, если он есть в Росреестре; без ФИО собственника — так по закону. Можно и отдельно" };
   function kgiop() { return S.picked.some(function (c) { return c !== "egrn"; }); }
   function setEgrn(on) {
     var has = S.picked.indexOf("egrn") >= 0;
@@ -76,7 +76,7 @@
     var cb = $("egrn-cb");
     if (m === "address") { setEgrn(true); cb.checked = true; cb.disabled = true; }
     var price = (S.services.filter(function (s) { return s.code === "egrn"; })[0] || {}).price || 0;
-    $("egrn-cb-text").textContent = "Заказать выписку ЕГРН на этот адрес — " + rub(price)
+    $("egrn-cb-text").textContent = "Заказать расширенную выписку ЕГРН с планом на этот адрес — " + rub(price)
       + (kgiop() ? ". Без выписки справку не подать, добавим её в ту же оплату." : ".");
     updNext();
   }

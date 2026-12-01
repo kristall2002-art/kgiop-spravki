@@ -6,7 +6,7 @@
 <title>Справки КГИОП</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://st.max.ru/js/max-web-app.js"></script>
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
 <main id="app">
@@ -21,7 +21,7 @@
   <h2>Что заказать?</h2>
   <p class="muted">Отметьте нужное — как в корзине. Оплата одна на всё.</p>
   <div id="svc-list" class="list"></div>
-  <div class="note">📄 Для справки нужна выписка ЕГРН на объект. Есть своя — прикрепите на следующем шаге. Нет — закажем её здесь же, в той же оплате.</div>
+  <div class="note">📄 Для справки нужна выписка ЕГРН на объект. Есть своя — прикрепите на следующем шаге. Нет — закажем расширенную выписку с планом здесь же, в той же оплате.</div>
   <div class="spacer"></div>
   <div class="bottom"><button class="main" id="to-egrn" disabled>Отметьте услугу</button></div>
 </section>
@@ -45,7 +45,7 @@
     <p class="muted">Напишите адрес объекта в Петербурге: улица, дом, квартира или помещение.</p>
     <div class="row"><input type="text" id="addr" class="field" placeholder="Невский пр., 10, кв. 5" autocomplete="street-address"><button class="go" id="addr-go">Найти</button></div>
     <div id="addr-status" class="status hidden"></div>
-    <label class="opt" id="egrn-opt"><input type="checkbox" id="egrn-cb"><span id="egrn-cb-text">Заказать выписку ЕГРН на этот адрес</span></label>
+    <label class="opt" id="egrn-opt"><input type="checkbox" id="egrn-cb"><span id="egrn-cb-text">Заказать расширенную выписку ЕГРН с планом на этот адрес</span></label>
   </div>
   <div class="spacer"></div>
   <div class="bottom">
@@ -86,6 +86,6 @@
   </div>
 </section>
 </main>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
