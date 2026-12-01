@@ -139,7 +139,7 @@
       updNext();
     }).catch(function () { st.className = "status err"; st.textContent = "Нет связи с сервером. Попробуйте ещё раз."; });
   };
-  $("egrn-bot").onclick = function () { if (S.egrnBot[PLATFORM]) openLink(S.egrnBot[PLATFORM]); };
+  // выписку теперь заказывают здесь же, в корзине (01.12.2026) — кнопки «в бот выписок» больше нет
   $("to-dest").onclick = function () { summary(); show("s-dest"); };
 
   // --- 3. доставка и оплата ---
