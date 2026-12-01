@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Справки КГИОП</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://st.max.ru/js/max-web-app.js"></script>
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<main id="app">
+<div id="preview-note" class="preview hidden">Просмотр: заказ не создаётся, оплата выключена, в чат ничего не уходит.</div>
+
+<section id="s-svc" class="screen">
+  <div class="hero">
+    <h1>Справки КГИОП</h1>
+    <p>Узнаем в КГИОП статус дома или помещения в Петербурге: памятник или нет, что охраняется, нужно ли согласовывать перепланировку.</p>
+  </div>
+  <div class="steps"><i class="on"></i><i></i><i></i></div>
+  <h2>Что заказать?</h2>
+  <p class="muted">Можно одну услугу, две или все три — на один адрес, одной оплатой.</p>
+  <div id="svc-list" class="list"></div>
+  <div class="spacer"></div>
+  <div class="bottom"><button class="main" id="to-egrn" disabled>Отметьте услугу</button></div>
+</section>
+
+<section id="s-egrn" class="screen hidden">
+  <div class="steps"><i class="done"></i><i class="on"></i><i></i></div>
+  <h2>Выписка из ЕГРН</h2>
+  <p class="muted">Из выписки берём точный адрес объекта для запроса в КГИОП. Подойдёт PDF-файл или фотографии всех листов.</p>
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.heic" multiple>
+    <span id="drop-text">📎 Выбрать файл выписки</span>
+  </label>
+  <div id="egrn-status" class="status hidden"></div>
+  <button class="link" id="egrn-bot">Нет выписки? Закажите её в нашем сервисе выписок ЕГРН</button>
+  <div class="spacer"></div>
+  <div class="bottom">
+    <button class="ghost" data-back="s-svc">Назад</button>
+    <button class="main" id="to-dest" disabled>Далее</button>
+  </div>
+</section>
+
+<section id="s-dest" class="screen hidden">
+  <div class="steps"><i class="done"></i><i class="done"></i><i class="on"></i></div>
+  <h2>Куда прислать готовые справки?</h2>
+  <div class="list">
+    <label class="opt"><input type="radio" name="dest" value="chat" checked><span id="dest-chat">В чат с ботом</span></label>
+    <label class="opt"><input type="radio" name="dest" value="email"><span>На почту</span></label>
+  </div>
+  <input type="email" id="email" class="field hidden" placeholder="name@mail.ru" autocomplete="email">
+  <div class="summary" id="summary"></div>
+  <p class="muted small">Нажимая «Оплатить», вы принимаете <a href="#" id="offer">договор оферты и политику персональных данных</a>.</p>
+  <div id="dest-error" class="status err hidden"></div>
+  <div class="spacer"></div>
+  <div class="bottom">
+    <button class="ghost" data-back="s-egrn">Назад</button>
+    <button class="main" id="pay">Оплатить</button>
+  </div>
+</section>
+
+<section id="s-pay" class="screen hidden">
+  <div class="hero center">
+    <div class="big" id="pay-icon">💳</div>
+    <h1 id="pay-title">Оплата открыта</h1>
+    <p id="pay-text">Оплатите заказ на странице ЮKassa. Оплата подтвердится сама в течение минуты — эта страница обновится.</p>
+  </div>
+  <div class="summary" id="pay-summary"></div>
+  <div class="spacer"></div>
+  <div class="bottom col">
+    <button class="main" id="pay-again">Открыть оплату ещё раз</button>
+    <button class="ghost" id="close">Вернуться в чат</button>
+  </div>
+</section>
+</main>
+<script src="app.js?v=1"></script>
+</body>
+</html>
