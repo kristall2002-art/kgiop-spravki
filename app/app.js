@@ -11,7 +11,8 @@
   var API = "https://kgiop-app.152-53-60-176.nip.io/api/";
   var SITE = "https://kristall2002-art.github.io/kgiop-spravki/";
 
-  var S = { services: [], picked: [], order: "", address: "", files: 0, payUrl: "", price: 0, egrnBot: {} };
+  var S = { services: [], picked: [], order: "", address: "", files: 0, payUrl: "", price: 0, egrnBot: {},
+            mode: "file", addr: "", addrOk: false, asked: 0, job: "" };
   function $(id) { return document.getElementById(id); }
   function show(id) {
     Array.prototype.forEach.call(document.querySelectorAll(".screen"), function (s) { s.classList.add("hidden"); });
@@ -32,7 +33,15 @@
 
   // --- 1. услуги ---
   var TERMS = { spravki: "обычно 2–3 недели, официально до 30 дней", pismo: "до 1 месяца",
-                zadanie: "оформим по доверенности или пришлём инструкцию, как заказать самому" };
+                zadanie: "оформим по доверенности или пришлём инструкцию, как заказать самому",
+                egrn: "можно и отдельно; обычно от нескольких часов до двух дней" };
+  function kgiop() { return S.picked.some(function (c) { return c !== "egrn"; }); }
+  function setEgrn(on) {
+    var has = S.picked.indexOf("egrn") >= 0;
+    if (on && !has) S.picked.push("egrn");
+    if (!on && has) S.picked = S.picked.filter(function (c) { return c !== "egrn"; });
+    S.picked = S.services.map(function (x) { return x.code; }).filter(function (c) { return S.picked.indexOf(c) >= 0; });
+  }
   function renderSvc() {
     $("svc-list").innerHTML = "";
     S.services.forEach(function (s, i) {
@@ -53,9 +62,57 @@
   }
   function updSvc() {
     var b = $("to-egrn"), n = S.picked.length;
-    b.disabled = !n; b.textContent = n ? "Далее — выписка ЕГРН · " + rub(total()) : "Отметьте услугу";
+    b.disabled = !n; b.textContent = n ? "Далее — объект · " + rub(total()) : "Отметьте услугу";
   }
-  $("to-egrn").onclick = function () { show("s-egrn"); };
+  $("to-egrn").onclick = function () { setMode(kgiop() ? S.mode : "address"); show("s-egrn"); };
+
+  // --- 2. объект: своя выписка или адрес (с заказом выписки) ---
+  function setMode(m) {
+    S.mode = m;
+    $("seg").classList.toggle("hidden", !kgiop());
+    Array.prototype.forEach.call(document.querySelectorAll("#seg button"), function (b) { b.classList.toggle("on", b.getAttribute("data-mode") === m); });
+    $("m-file").classList.toggle("hidden", m !== "file");
+    $("m-address").classList.toggle("hidden", m !== "address");
+    var cb = $("egrn-cb");
+    if (m === "address") { setEgrn(true); cb.checked = true; cb.disabled = true; }
+    var price = (S.services.filter(function (s) { return s.code === "egrn"; })[0] || {}).price || 0;
+    $("egrn-cb-text").textContent = "Заказать выписку ЕГРН на этот адрес — " + rub(price)
+      + (kgiop() ? ". Без выписки справку не подать, добавим её в ту же оплату." : ".");
+    updNext();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#seg button"), function (b) {
+    b.onclick = function () { var m = b.getAttribute("data-mode"); if (m === "file" && S.mode === "address" && S.autoEgrn) setEgrn(false); if (m === "address") S.autoEgrn = S.picked.indexOf("egrn") < 0; setMode(m); };
+  });
+  function updNext() {
+    $("to-dest").disabled = S.mode === "file" ? !S.files : !S.addrOk;
+  }
+  function addrStatus(text, err) { var st = $("addr-status"); st.className = err ? "status err" : "status"; st.style.whiteSpace = "pre-line"; st.textContent = text; }
+  $("addr-go").onclick = function () {
+    var t = $("addr").value.trim(); if (!t) { addrStatus("Напишите адрес: улица, дом, квартира.", true); return; }
+    S.addrOk = false; updNext(); addrStatus("⏳ Ищем адрес…");
+    post("address", { text: t, asked: S.asked, order_id: S.order }).then(function (r) {
+      if (!r.ok) { addrStatus(r.error || "Не получилось. Попробуйте ещё раз.", true); return; }
+      S.order = r.order_id;
+      if (r.status === "ask") { S.asked = r.asked; if (r.full) $("addr").value = r.full + ", "; $("addr").focus(); addrStatus(r.text, true); return; }
+      S.asked = 0; S.addr = r.address;
+      if (r.status === "checking") { addrStatus("🏠 " + r.address + "\n⏳ Сверяем объект в Росреестре… Можно идти дальше, сверка закончится сама."); S.addrOk = true; S.job = r.job; updNext(); poll(); return; }
+      S.addrOk = true; updNext(); addrStatus("🏠 " + r.address + "\nАдрес принят. Сверим его перед заказом выписки.");
+    }).catch(function () { addrStatus("Нет связи с сервером. Попробуйте ещё раз.", true); });
+  };
+  $("addr").onkeydown = function (e) { if (e.key === "Enter") $("addr-go").onclick(); };
+  function poll() {
+    var job = S.job;
+    setTimeout(function () {
+      if (job !== S.job) return;
+      post("check", { job: job }).then(function (r) {
+        if (job !== S.job) return;
+        if (r.status === "checking") { poll(); return; }
+        if (r.status === "found") { S.addr = r.address; addrStatus("✅ Объект найден в Росреестре\n🏠 " + r.address + (r.cad ? "\nКадастровый номер " + r.cad : "") + (r.area ? ", " + r.area : "")); }
+        else if (r.status === "unverified") addrStatus("🏠 " + S.addr + "\nАдрес принят. Сверим его перед заказом выписки.");
+        if (!$("s-dest").classList.contains("hidden")) summary();
+      }).catch(function () { poll(); });
+    }, 4000);
+  }
 
   // --- 2. выписка ---
   $("file").onchange = function () {
@@ -79,7 +136,7 @@
       st.className = d.files ? "status" : "status err"; st.textContent = t.join("\n");
       st.style.whiteSpace = "pre-line";
       $("drop-text").textContent = d.files ? "📎 Добавить ещё листы" : "📎 Выбрать файл выписки";
-      $("to-dest").disabled = !d.files;
+      updNext();
     }).catch(function () { st.className = "status err"; st.textContent = "Нет связи с сервером. Попробуйте ещё раз."; });
   };
   $("egrn-bot").onclick = function () { if (S.egrnBot[PLATFORM]) openLink(S.egrnBot[PLATFORM]); };
@@ -92,15 +149,19 @@
   });
   function dest() { return document.querySelector('input[name="dest"]:checked').value; }
   function summary() {
-    var names = S.services.filter(function (s) { return S.picked.indexOf(s.code) >= 0; }).map(function (s) { return "• " + s.short; });
-    var txt = names.join("\n") + (S.address ? "\n🏠 " + S.address : "") + "\n💰 Сумма: " + rub(total());
-    $("summary").textContent = txt; $("pay").textContent = "Оплатить " + rub(total());
-    return txt;
+    var items = S.services.filter(function (s) { return S.picked.indexOf(s.code) >= 0; });
+    var addr = S.mode === "address" ? S.addr : S.address;
+    var box = $("summary"); box.className = "summary cart"; box.innerHTML = "";
+    items.forEach(function (s) { var d = document.createElement("div"); d.innerHTML = "<span></span><b></b>"; d.firstChild.textContent = s.short; d.lastChild.textContent = rub(s.price); box.appendChild(d); });
+    var t = document.createElement("div"); t.className = "sum"; t.innerHTML = "<span>Итого, одной оплатой</span><b></b>"; t.lastChild.textContent = rub(total()); box.appendChild(t);
+    if (addr) { var a = document.createElement("p"); a.className = "muted small"; a.textContent = "🏠 " + addr; box.appendChild(a); }
+    $("pay").textContent = "Оплатить " + rub(total());
+    return items.map(function (s) { return "• " + s.short + " — " + rub(s.price); }).join("\n") + (addr ? "\n🏠 " + addr : "") + "\n💰 Итого: " + rub(total());
   }
   $("offer").onclick = function (e) { e.preventDefault(); openLink(SITE + "offerta.html"); };
   function pay(dupOk) {
     var err = $("dest-error"); err.classList.add("hidden");
-    var d = dest(), body = { order_id: S.order, services: S.picked,
+    var d = dest(), body = { order_id: S.order, services: S.picked, mode: S.mode,
       delivery: d === "email" ? "email" : (PLATFORM === "tg" ? "telegram" : "max_self"), email: $("email").value.trim() };
     if (dupOk) body.dup_ok = true;
     var b = $("pay"); b.disabled = true; b.textContent = "⏳ Создаём ссылку на оплату…";
@@ -145,7 +206,9 @@
         if (r.ok && ["paid", "ordered", "delivered"].indexOf(r.status) >= 0) {
           clearInterval(timer);
           $("pay-icon").textContent = "✅"; $("pay-title").textContent = "Оплата получена";
-          $("pay-text").textContent = "Заказ в работе. Вернитесь в чат с ботом и подтвердите адрес объекта — после этого отправим запрос в КГИОП.";
+          $("pay-text").textContent = (S.mode === "address" || !kgiop())
+            ? "Заказ в работе. Заказываем выписку ЕГРН — готовую пришлём в чат с ботом" + (kgiop() ? ", затем по ней подтвердите адрес, и отправим запрос в КГИОП." : ".")
+            : "Заказ в работе. Вернитесь в чат с ботом и подтвердите адрес объекта — после этого отправим запрос в КГИОП.";
           $("pay-again").classList.add("hidden");
         } else if (r.ok && r.status === "cancelled") {
           clearInterval(timer);

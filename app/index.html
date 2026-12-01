@@ -6,7 +6,7 @@
 <title>Справки КГИОП</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://st.max.ru/js/max-web-app.js"></script>
-<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body>
 <main id="app">
@@ -19,22 +19,34 @@
   </div>
   <div class="steps"><i class="on"></i><i></i><i></i></div>
   <h2>Что заказать?</h2>
-  <p class="muted">Можно одну услугу, две или все три — на один адрес, одной оплатой.</p>
+  <p class="muted">Отметьте нужное — как в корзине. Оплата одна на всё.</p>
   <div id="svc-list" class="list"></div>
+  <div class="note">📄 Для справки нужна выписка ЕГРН на объект. Есть своя — прикрепите на следующем шаге. Нет — закажем её здесь же, в той же оплате.</div>
   <div class="spacer"></div>
   <div class="bottom"><button class="main" id="to-egrn" disabled>Отметьте услугу</button></div>
 </section>
 
 <section id="s-egrn" class="screen hidden">
   <div class="steps"><i class="done"></i><i class="on"></i><i></i></div>
-  <h2>Выписка из ЕГРН</h2>
-  <p class="muted">Из выписки берём точный адрес объекта для запроса в КГИОП. Подойдёт PDF-файл или фотографии всех листов.</p>
-  <label class="drop" id="drop">
-    <input type="file" id="file" accept="application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.heic" multiple>
-    <span id="drop-text">📎 Выбрать файл выписки</span>
-  </label>
-  <div id="egrn-status" class="status hidden"></div>
-  <button class="link" id="egrn-bot">Нет выписки? Закажите её в нашем сервисе выписок ЕГРН</button>
+  <h2>Объект</h2>
+  <div class="seg" id="seg">
+    <button data-mode="file" class="on">📎 Есть выписка</button>
+    <button data-mode="address">✍️ Ввести адрес</button>
+  </div>
+  <div id="m-file">
+    <p class="muted">Прикрепите выписку ЕГРН: PDF-файл или фотографии всех листов. Из неё возьмём точный адрес для запроса в КГИОП.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.heic" multiple>
+      <span id="drop-text">📎 Выбрать файл выписки</span>
+    </label>
+    <div id="egrn-status" class="status hidden"></div>
+  </div>
+  <div id="m-address" class="hidden">
+    <p class="muted">Напишите адрес объекта в Петербурге: улица, дом, квартира или помещение.</p>
+    <div class="row"><input type="text" id="addr" class="field" placeholder="Невский пр., 10, кв. 5" autocomplete="street-address"><button class="go" id="addr-go">Найти</button></div>
+    <div id="addr-status" class="status hidden"></div>
+    <label class="opt" id="egrn-opt"><input type="checkbox" id="egrn-cb"><span id="egrn-cb-text">Заказать выписку ЕГРН на этот адрес</span></label>
+  </div>
   <div class="spacer"></div>
   <div class="bottom">
     <button class="ghost" data-back="s-svc">Назад</button>
@@ -44,7 +56,7 @@
 
 <section id="s-dest" class="screen hidden">
   <div class="steps"><i class="done"></i><i class="done"></i><i class="on"></i></div>
-  <h2>Куда прислать готовые справки?</h2>
+  <h2>Куда прислать готовые документы?</h2>
   <div class="list">
     <label class="opt"><input type="radio" name="dest" value="chat" checked><span id="dest-chat">В чат с ботом</span></label>
     <label class="opt"><input type="radio" name="dest" value="email"><span>На почту</span></label>
@@ -74,6 +86,6 @@
   </div>
 </section>
 </main>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
