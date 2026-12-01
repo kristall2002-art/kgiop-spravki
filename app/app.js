@@ -107,7 +107,7 @@
       post("check", { job: job }).then(function (r) {
         if (job !== S.job) return;
         if (r.status === "checking") { poll(); return; }
-        if (r.status === "found") { S.addr = r.address; addrStatus("✅ Объект найден в Росреестре\n🏠 " + r.address + (r.cad ? "\nКадастровый номер " + r.cad : "") + (r.area ? ", " + r.area : "")); }
+        if (r.status === "found") { S.addr = r.address; addrStatus("✅ Объект найден в Росреестре\n🏠 " + r.address + (r.cad ? "\nКадастровый номер " + r.cad : "") + (r.area ? ", " + r.area + (/м/.test(r.area) ? "" : " м²") : "")); }
         else if (r.status === "unverified") addrStatus("🏠 " + S.addr + "\nАдрес принят. Сверим его перед заказом выписки.");
         if (!$("s-dest").classList.contains("hidden")) summary();
       }).catch(function () { poll(); });

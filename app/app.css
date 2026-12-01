@@ -36,5 +36,5 @@ button.ghost{background:var(--card);color:var(--fg);flex:0 0 auto;padding:14px 1
 .seg button.on{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 .row{display:flex;gap:8px;align-items:center}.row .field{margin:0}
 button.go{padding:12px 16px;border:0;border-radius:10px;background:var(--acc);color:var(--acc-fg);font-size:16px;font-weight:600;cursor:pointer}
-#egrn-opt{margin-top:12px}#egrn-opt input:disabled{opacity:1}
+#egrn-opt{margin-top:12px}#egrn-opt input:disabled{opacity:1;filter:none}#egrn-opt input{accent-color:var(--acc)}
 .cart div{display:flex;justify-content:space-between;gap:10px}.cart .sum{font-weight:700;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
