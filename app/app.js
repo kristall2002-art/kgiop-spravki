@@ -220,6 +220,8 @@
     }, 5000);
   }
 
+  window.KG = { post: post, show: show, openLink: openLink, PLATFORM: PLATFORM, INIT: INIT };  // кабинет админа — admin.js
+
   // --- старт ---
   if (TG) { TG.ready(); TG.expand(); }
   if (MX && MX.ready) { try { MX.ready(); } catch (e) {} }

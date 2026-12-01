@@ -6,10 +6,11 @@
 <title>Справки КГИОП</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://st.max.ru/js/max-web-app.js"></script>
-<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="app.css?v=6">
 </head>
 <body>
 <main id="app">
+<div id="adm-switch" class="switch hidden"><button data-v="client" class="on">Клиент</button><button data-v="cab">Кабинет</button><button data-v="feed">Сообщения бота</button></div>
 <div id="preview-note" class="preview hidden">Просмотр: заказ не создаётся, оплата выключена, в чат ничего не уходит.</div>
 
 <section id="s-svc" class="screen">
@@ -85,7 +86,27 @@
     <button class="ghost" id="close">Вернуться в чат</button>
   </div>
 </section>
+<section id="s-cab" class="screen hidden">
+  <h1 class="cab-h">Кабинет</h1>
+  <div class="tabs" id="cab-tabs"><button data-t="orders" class="on">Заказы <i id="n-orders"></i></button><button data-t="week">Неделя</button><button data-t="clients">Клиенты <i id="n-clients"></i></button></div>
+  <div class="chips" id="cab-top"></div>
+  <div id="code-box" class="row hidden"><input id="code" class="field" inputmode="numeric" placeholder="Код из СМС"><button class="go" id="code-go">Отправить</button></div>
+  <div id="cab-wait" class="wait hidden"></div>
+  <div id="cab-said" class="status hidden"></div>
+  <div id="t-orders" class="list"></div>
+  <div id="t-week" class="hidden"></div>
+  <div id="t-clients" class="list hidden"></div>
+  <div class="spacer"></div>
+</section>
+<section id="s-feed" class="screen hidden">
+  <h1 class="cab-h">Сообщения бота</h1>
+  <p class="muted">Всё, что боты присылали вам в чат, — с теми же кнопками.</p>
+  <div id="feed-said" class="status hidden"></div>
+  <div id="feed-list" class="list"></div>
+  <div class="spacer"></div>
+</section>
 </main>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
+<script src="admin.js?v=1"></script>
 </body>
 </html>
