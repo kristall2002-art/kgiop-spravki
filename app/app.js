@@ -8,7 +8,7 @@
   var PLATFORM = TG ? "tg" : MX ? "max" : (Q.get("p") === "tg" ? "tg" : "max");
   var INIT = W ? W.initData : "";
   var PREVIEW = INIT ? "" : (Q.get("preview") || "");
-  var API = "https://kgiop-app.152-53-60-176.nip.io/api/";
+  var API = "https://rinazolotareva.ru/kgiop-api/";  // посредник на reg.ru: адрес нашего сервера из России не открывается (02.12.2026)
   var SITE = "https://kristall2002-art.github.io/kgiop-spravki/";
 
   var S = { services: [], picked: [], order: "", address: "", files: 0, payUrl: "", price: 0, egrnBot: {},
@@ -120,7 +120,7 @@
     var fd = new FormData(); var a = auth({});
     Object.keys(a).forEach(function (k) { fd.append(k, a[k]); });
     if (S.order) fd.append("order_id", S.order);
-    Array.prototype.forEach.call(fs, function (f) { fd.append("files", f, f.name); });
+    Array.prototype.forEach.call(fs, function (f) { fd.append("files[]", f, f.name); });  // files[] — иначе PHP посредника оставит только последний файл (02.12.2026)
     var st = $("egrn-status"); st.className = "status"; st.textContent = "⏳ Проверяем выписку…";
     $("to-dest").disabled = true;
     fetch(API + "upload", { method: "POST", body: fd }).then(function (r) { return r.json(); }).then(function (d) {

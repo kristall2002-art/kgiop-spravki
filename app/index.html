@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Справки КГИОП</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://st.max.ru/js/max-web-app.js"></script>
+<script>/* Telegram (данные запуска #tgWebAppData или ?p=tg) — наша копия скрипта Telegram: telegram.org из России не открывается и страница висела бы белой; иначе (MAX) — только мост MAX. 02.12.2026 */
+var _tg = /tgWebAppData=/.test(location.hash) || /[?&]p=tg(&|$)/.test(location.search); try { _tg = _tg || /tgWebAppData/.test(sessionStorage.getItem('__telegram__initParams') || ''); } catch (e) {}
+document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<script src="https://st.max.ru/js/max-web-app.js"><\/script>');</script>
 <link rel="stylesheet" href="app.css?v=6">
 </head>
 <body>
@@ -106,7 +107,7 @@
   <div class="spacer"></div>
 </section>
 </main>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 <script src="admin.js?v=1"></script>
 </body>
 </html>
