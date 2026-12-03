@@ -32,7 +32,7 @@
   function total() { return S.services.filter(function (s) { return S.picked.indexOf(s.code) >= 0; }).reduce(function (a, s) { return a + s.price; }, 0); }
 
   // --- 1. услуги ---
-  var TERMS = { spravki: "обычно 2–3 недели, официально до 30 дней", pismo: "до 1 месяца",
+  var TERMS = { spravki: "обычно 2–3 недели, официально до 30 дней", pismo: "до 1 месяца", ohrana: "до 1 месяца",
                 zadanie: "оформим по доверенности или пришлём инструкцию, как заказать самому",
                 egrn: "официальная, с планом помещения, если он есть в Росреестре; без ФИО собственника — так по закону. Можно и отдельно" };
   function kgiop() { return S.picked.some(function (c) { return c !== "egrn"; }); }
@@ -48,7 +48,7 @@
       var l = document.createElement("label"); l.className = "svc";
       l.innerHTML = '<input type="checkbox"><div><b></b><small></small></div><span class="price"></span>';
       l.querySelector("b").textContent = (i + 1) + ". " + s.title;
-      l.querySelector("small").textContent = TERMS[s.code] || "";
+      l.querySelector("small").textContent = (TERMS[s.code] || "") + (s.why ? ". " + s.why : "");
       l.querySelector(".price").textContent = rub(s.price);
       var cb = l.querySelector("input"); cb.checked = S.picked.indexOf(s.code) >= 0;
       cb.onchange = function () {
@@ -226,7 +226,8 @@
   if (TG) { TG.ready(); TG.expand(); }
   if (MX && MX.ready) { try { MX.ready(); } catch (e) {} }
   if (PREVIEW) $("preview-note").classList.remove("hidden");
-  fetch(API + "config").then(function (r) { return r.json(); }).then(function (c) {
+  // пункты — под этого человека: подпись площадки уходит POST-ом (охранное обязательство пока видит только админ)
+  post("config", {}).catch(function () { return fetch(API + "config").then(function (r) { return r.json(); }); }).then(function (c) {
     S.services = c.services; S.egrnBot = c.egrn_bot || {}; renderSvc();
   }).catch(function () { $("svc-list").textContent = "Нет связи с сервером. Закройте и откройте приложение ещё раз."; });
 })();
