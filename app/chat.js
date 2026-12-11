@@ -151,6 +151,11 @@
         if (o.address) { var a = document.createElement("small"); a.textContent = "🏠 " + o.address; d.appendChild(a); }
         var n = document.createElement("small"); n.textContent = "Заказ " + o.id + " от " + o.created.split("-").reverse().join("."); d.appendChild(n);
         var st = document.createElement("span"); st.className = "st"; st.textContent = o.status_text; d.appendChild(st);
+        (o.files || []).forEach(function (f) {
+          var fl = document.createElement("div"); fl.className = "file"; fl.textContent = "📄 " + f.name + " — скачать";
+          fl.onclick = function () { K.openLink(K.API + "file?t=" + encodeURIComponent(f.token)); };
+          d.appendChild(fl);
+        });
         var acts = document.createElement("div"); acts.className = "acts2";
         if (o.pay_url) { var pb = document.createElement("button"); pb.textContent = "Оплатить"; pb.onclick = function () { K.openLink(o.pay_url); }; acts.appendChild(pb); }
         var cb = document.createElement("button"); cb.className = "g"; cb.textContent = "Переписка"; cb.onclick = K.openChat; acts.appendChild(cb);
@@ -166,6 +171,7 @@
   try { sp = (K.W && K.W.initDataUnsafe && K.W.initDataUnsafe.start_param) || ""; } catch (e) {}
   if (/^o_/.test(sp)) { C.focus = sp.slice(2); K.show("s-orders"); }  // возврат после оплаты — на экран заказа
   else if (sp === "orders") K.show("s-orders");
+  else if (sp === "services") { K.show("s-chat"); K.post("chat/press", { payload: "svc_header", msg: 0 }).then(function () { load(true); setTimeout(load, 2000); }); }
   else if (Q.get("open") === "chat" || sp === "chat") K.show("s-chat");
   else if (!K.PREVIEW) load();
   setInterval(function () { if ($("s-chat").classList.contains("hidden")) load(); }, 30000);
