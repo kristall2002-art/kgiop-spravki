@@ -18,7 +18,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("#nav button"), function (b) { b.classList.toggle("on", b.getAttribute("data-s") === tab); });
     clearInterval(C.timer);
     if (id === "s-chat") { load(true); C.timer = setInterval(load, 4000); }
-    if (id === "s-orders") orders();
+    if (id === "s-orders") { orders(); C.timer = setInterval(function () { if (C.waitPay) orders(true); }, 5000); }
   };
   var lastFlow = "s-svc";
   Array.prototype.forEach.call(document.querySelectorAll("#nav button"), function (b) {
@@ -136,16 +136,17 @@
   $("chat-text").oninput = function () { this.rows = Math.min(5, (this.value.match(/\n/g) || []).length + 1); };
 
   // --- мои заказы ---
-  function orders() {
+  function orders(quiet) {
     var box = $("orders-list");
     if (K.PREVIEW) { box.innerHTML = '<p class="muted">Просмотр: здесь будут заказы клиента.</p>'; return; }
-    box.innerHTML = '<p class="muted">⏳ Загружаем…</p>';
+    if (!quiet) box.innerHTML = '<p class="muted">⏳ Загружаем…</p>';
     K.post("chat", { orders: 1 }).then(function (r) {
       box.innerHTML = "";
       var list = (r && r.orders) || [];
+      C.waitPay = list.some(function (o) { return o.id === C.focus && o.status === "pending"; });
       if (!list.length) { var p = document.createElement("p"); p.className = "muted"; p.textContent = "Заказов пока нет."; box.appendChild(p); return; }
       list.forEach(function (o) {
-        var d = document.createElement("div"); d.className = "order";
+        var d = document.createElement("div"); d.className = "order" + (o.id === C.focus ? " focus" : "");
         var b = document.createElement("b"); b.textContent = o.services + " · " + o.sum + " ₽"; d.appendChild(b);
         if (o.address) { var a = document.createElement("small"); a.textContent = "🏠 " + o.address; d.appendChild(a); }
         var n = document.createElement("small"); n.textContent = "Заказ " + o.id + " от " + o.created.split("-").reverse().join("."); d.appendChild(n);
@@ -155,6 +156,7 @@
         var cb = document.createElement("button"); cb.className = "g"; cb.textContent = "Переписка"; cb.onclick = K.openChat; acts.appendChild(cb);
         d.appendChild(acts);
         box.appendChild(d);
+        if (o.id === C.focus && !quiet) setTimeout(function () { d.scrollIntoView({ block: "center" }); }, 50);
       });
     }).catch(function () { box.innerHTML = '<p class="muted">Нет связи с сервером. Попробуйте ещё раз.</p>'; });
   }
@@ -162,7 +164,9 @@
   // --- старт: из уведомления в чате — сразу в переписку ---
   var Q = new URLSearchParams(location.search), sp = "";
   try { sp = (K.W && K.W.initDataUnsafe && K.W.initDataUnsafe.start_param) || ""; } catch (e) {}
-  if (Q.get("open") === "chat" || sp === "chat") K.show("s-chat");
+  if (/^o_/.test(sp)) { C.focus = sp.slice(2); K.show("s-orders"); }  // возврат после оплаты — на экран заказа
+  else if (sp === "orders") K.show("s-orders");
+  else if (Q.get("open") === "chat" || sp === "chat") K.show("s-chat");
   else if (!K.PREVIEW) load();
   setInterval(function () { if ($("s-chat").classList.contains("hidden")) load(); }, 30000);
 })();
