@@ -7,11 +7,12 @@
 <script>/* Telegram (данные запуска #tgWebAppData или ?p=tg) — наша копия скрипта Telegram: telegram.org из России не открывается и страница висела бы белой; иначе (MAX) — только мост MAX. 02.12.2026 */
 var _tg = /tgWebAppData=/.test(location.hash) || /[?&]p=tg(&|$)/.test(location.search); try { _tg = _tg || /tgWebAppData/.test(sessionStorage.getItem('__telegram__initParams') || ''); } catch (e) {}
 document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<script src="https://st.max.ru/js/max-web-app.js"><\/script>');</script>
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 </head>
 <body>
 <main id="app">
 <div id="adm-switch" class="switch hidden"><button data-v="client" class="on">Клиент</button><button data-v="cab">Кабинет</button><button data-v="feed">Сообщения бота</button></div>
+<div id="nav" class="seg nav"><button data-s="s-svc" class="on">Заказать</button><button data-s="s-orders">Мои заказы</button><button data-s="s-chat">Переписка <i id="n-chat"></i></button></div>
 <div id="preview-note" class="preview hidden">Просмотр: заказ не создаётся, оплата выключена, в чат ничего не уходит.</div>
 
 <section id="s-svc" class="screen">
@@ -87,6 +88,17 @@ document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<scr
     <button class="ghost" id="close">Вернуться в чат</button>
   </div>
 </section>
+<section id="s-orders" class="screen hidden">
+  <h2>Мои заказы</h2>
+  <div id="orders-list" class="list"></div>
+  <div class="spacer"></div>
+</section>
+<section id="s-chat" class="screen hidden">
+  <h2>Переписка</h2>
+  <p class="muted small">Здесь всё по вашим заказам: шаги, готовые документы и ответы на ваши вопросы. Задайте вопрос внизу — ответим здесь.</p>
+  <div id="chat-list" class="chat"></div>
+  <div class="bottom compose"><label class="go attach">📎<input type="file" id="chat-file" multiple hidden></label><textarea id="chat-text" class="field" rows="1" placeholder="Ваш вопрос"></textarea><button class="go" id="chat-send">➤</button></div>
+</section>
 <section id="s-cab" class="screen hidden">
   <h1 class="cab-h">Кабинет</h1>
   <div class="tabs" id="cab-tabs"><button data-t="orders" class="on">Заказы <i id="n-orders"></i></button><button data-t="week">Неделя</button><button data-t="clients">Клиенты <i id="n-clients"></i></button></div>
@@ -107,7 +119,8 @@ document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<scr
   <div class="spacer"></div>
 </section>
 </main>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
+<script src="chat.js?v=1"></script>
 <script src="admin.js?v=1"></script>
 </body>
 </html>

@@ -130,7 +130,7 @@
       var t = [];
       if (d.accepted) t.push("✅ Выписка получена" + (d.files > 1 ? ", файлов: " + d.files : "") + ".");
       if (d.skipped && d.skipped.length) t.push("Не похоже на выписку ЕГРН, не учитываем: " + d.skipped.join(", ") + ".");
-      if (d.files) t.push(S.address ? "🏠 Адрес: " + S.address : "Адрес прочитать не удалось — после оплаты уточним его в чате.");
+      if (d.files) t.push(S.address ? "🏠 Адрес: " + S.address : "Адрес прочитать не удалось — после оплаты уточним его в " + (S.appOnly ? "переписке." : "чате."));
       if (d.files && d.images) t.push("Если это не все листы — добавьте остальные.");
       if (!d.files) t.push("Пришлите выписку ЕГРН: PDF-файлом или фотографиями всех листов.");
       st.className = d.files ? "status" : "status err"; st.textContent = t.join("\n");
@@ -143,7 +143,8 @@
   $("to-dest").onclick = function () { summary(); show("s-dest"); };
 
   // --- 3. доставка и оплата ---
-  $("dest-chat").textContent = PLATFORM === "tg" ? "В этот чат Telegram" : "В этот чат MAX";
+  function destLabel() { $("dest-chat").textContent = S.appOnly ? "Сюда, в приложение (раздел «Переписка»)" : PLATFORM === "tg" ? "В этот чат Telegram" : "В этот чат MAX"; }
+  destLabel();
   Array.prototype.forEach.call(document.getElementsByName("dest"), function (r) {
     r.onchange = function () { $("email").classList.toggle("hidden", dest() !== "email"); };
   });
@@ -171,7 +172,7 @@
         if (confirm("По адресу " + (r.address || "") + " такая услуга уже оформлялась (" + r.when + "). Нужна ещё одна?")) pay(true);
         return;
       }
-      if (!r.ok) { err.textContent = r.error || "Не получилось. Попробуйте ещё раз."; err.classList.remove("hidden"); return; }
+      if (!r.ok) { err.textContent = (S.appOnly ? (r.error || "").replace("напишите нам в чат с ботом", "напишите нам в разделе «Переписка»") : r.error) || "Не получилось. Попробуйте ещё раз."; err.classList.remove("hidden"); return; }
       S.order = r.order_id; S.payUrl = r.pay_url || ""; S.price = r.price;
       $("pay-summary").textContent = "🧾 Заказ " + r.order_id + "\n" + summary();
       if (r.test) {
@@ -180,7 +181,8 @@
         $("pay-again").classList.add("hidden");
       } else {
         $("pay-text").textContent = (r.again ? "Этот заказ уже создан — даём ту же ссылку. " : "")
-          + "Оплатите заказ на странице ЮKassa. Оплата подтвердится сама в течение минуты. Ссылка действует 1 час. Заказ с кнопкой оплаты продублировали в чат с ботом.";
+          + "Оплатите заказ на странице ЮKassa. Оплата подтвердится сама в течение минуты. Ссылка действует 1 час."
+          + (S.appOnly ? " Заказ с кнопкой оплаты есть и в разделе «Мои заказы»." : " Заказ с кнопкой оплаты продублировали в чат с ботом.");
         openLink(S.payUrl); watch();
       }
       show("s-pay");
@@ -193,7 +195,7 @@
     pay(false);
   };
   $("pay-again").onclick = function () { if (S.payUrl) openLink(S.payUrl); };
-  $("close").onclick = function () { try { if (W && W.close) { W.close(); return; } } catch (e) {} history.back(); };
+  $("close").onclick = function () { if (S.appOnly && window.KG && KG.openChat) { KG.openChat(); return; } try { if (W && W.close) { W.close(); return; } } catch (e) {} history.back(); };
   Array.prototype.forEach.call(document.querySelectorAll("[data-back]"), function (b) {
     b.onclick = function () { show(b.getAttribute("data-back")); };
   });
@@ -206,21 +208,22 @@
         if (r.ok && ["paid", "ordered", "delivered"].indexOf(r.status) >= 0) {
           clearInterval(timer);
           $("pay-icon").textContent = "✅"; $("pay-title").textContent = "Оплата получена";
-          $("pay-text").textContent = (S.mode === "address" || !kgiop())
+          $("pay-text").textContent = S.appOnly ? "Заказ в работе. Следующие шаги и готовые документы — в разделе «Переписка»." : ((S.mode === "address" || !kgiop())
             ? "Заказ в работе. Заказываем выписку ЕГРН — готовую пришлём в чат с ботом" + (kgiop() ? ", затем по ней подтвердите адрес, и отправим запрос в КГИОП." : ".")
-            : "Заказ в работе. Вернитесь в чат с ботом и подтвердите адрес объекта — после этого отправим запрос в КГИОП.";
+            : "Заказ в работе. Вернитесь в чат с ботом и подтвердите адрес объекта — после этого отправим запрос в КГИОП.");
           $("pay-again").classList.add("hidden");
         } else if (r.ok && r.status === "cancelled") {
           clearInterval(timer);
           $("pay-icon").textContent = "⌛"; $("pay-title").textContent = "Ссылка на оплату истекла";
-          $("pay-text").textContent = "Деньги не списаны. Заказ сохранён: оплатить можно кнопкой в чате с ботом.";
+          $("pay-text").textContent = "Деньги не списаны. Заказ сохранён: оплатить можно кнопкой " + (S.appOnly ? "в разделе «Мои заказы»." : "в чате с ботом.");
           $("pay-again").classList.add("hidden");
         }
       }).catch(function () {});
     }, 5000);
   }
 
-  window.KG = { post: post, show: show, openLink: openLink, PLATFORM: PLATFORM, INIT: INIT };  // кабинет админа — admin.js
+  window.KG = { post: post, show: show, openLink: openLink, PLATFORM: PLATFORM, INIT: INIT, API: API, W: W, PREVIEW: PREVIEW,
+                setAppOnly: function (v) { S.appOnly = !!v; destLabel(); $("close").textContent = v ? "Открыть переписку" : "Вернуться в чат"; } };  // кабинет админа — admin.js
 
   // --- старт ---
   if (TG) { TG.ready(); TG.expand(); }
@@ -228,6 +231,6 @@
   if (PREVIEW) $("preview-note").classList.remove("hidden");
   // пункты — под этого человека: подпись площадки уходит POST-ом (охранное обязательство пока видит только админ)
   post("config", {}).catch(function () { return fetch(API + "config").then(function (r) { return r.json(); }); }).then(function (c) {
-    S.services = c.services; S.egrnBot = c.egrn_bot || {}; renderSvc();
+    S.services = c.services; S.egrnBot = c.egrn_bot || {}; renderSvc(); window.KG.setAppOnly(c.app_only);
   }).catch(function () { $("svc-list").textContent = "Нет связи с сервером. Закройте и откройте приложение ещё раз."; });
 })();

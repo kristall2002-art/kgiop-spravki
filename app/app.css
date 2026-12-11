@@ -63,3 +63,19 @@ button.go{padding:12px 16px;border:0;border-radius:10px;background:var(--acc);co
 .reply{margin-top:8px}.reply textarea{width:100%;min-height:70px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--bg);color:var(--fg)}
 .week{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.week td,.week th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}.week td:first-child,.week th:first-child{text-align:left}
 .src{font-size:12px;color:var(--muted)}
+
+.nav{margin:0 0 6px;position:sticky;top:0;z-index:5}.nav button{position:relative}.nav i{font-style:normal;display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:var(--acc-fg);font-size:12px;line-height:18px}.nav i:empty{display:none}
+.chat{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.msg{max-width:88%;padding:9px 12px;border-radius:14px;background:var(--card);white-space:pre-wrap;word-wrap:break-word;align-self:flex-start}
+.msg.in{align-self:flex-end;background:var(--acc);color:var(--acc-fg)}.msg.in a{color:var(--acc-fg)}
+.msg.sys{align-self:center;background:none;color:var(--muted);font-size:13px;padding:2px 8px}
+.msg.old{opacity:.8}.msg .when{display:block;font-size:11px;color:var(--muted);margin-top:4px}.msg.in .when{color:rgba(255,255,255,.75)}
+.msg .kb{display:flex;flex-direction:column;gap:6px;margin-top:8px}.msg .kb div{display:flex;gap:6px}
+.msg .kb button{flex:1;padding:9px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--acc);font-size:14px;cursor:pointer}
+.msg .kb button:disabled{opacity:.5}
+.msg .file{display:flex;align-items:center;gap:8px;margin-top:8px;padding:9px 10px;border-radius:10px;background:var(--bg);color:var(--acc);border:1px solid var(--line);cursor:pointer;font-size:14px}
+.compose{align-items:flex-end}.compose .field{margin:0;resize:none;max-height:140px}
+.order{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.order b{display:block}.order small{display:block;color:var(--muted);margin-top:2px}
+.order .st{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:8px;background:var(--bg);font-size:13px}
+.order .acts2{display:flex;gap:8px;margin-top:10px}.order .acts2 button{flex:1;padding:10px;border:0;border-radius:10px;background:var(--acc);color:var(--acc-fg);font-size:15px;cursor:pointer}.order .acts2 button.g{background:var(--bg);color:var(--fg);border:1px solid var(--line)}
+.attach{display:flex;align-items:center;padding:12px 14px;border-radius:10px;font-size:16px;cursor:pointer;background:var(--card);color:var(--fg)}
