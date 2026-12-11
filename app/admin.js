@@ -62,6 +62,26 @@
     r.appendChild(t); r.appendChild(go); card.appendChild(r); t.focus();
   }
 
+  // переписка клиента в приложении, с файлами (11.12.2026)
+  function chatBox(card, platform, uid) {
+    var r = card.querySelector(".cchat"); if (r) { r.remove(); return; }
+    r = el("div", "cchat"); r.appendChild(el("p", "muted", "⏳ Загружаем переписку…")); card.appendChild(r);
+    K.post("admin/chat", { target: platform, uid: uid }).then(function (d) {
+      r.innerHTML = "";
+      if (!d.ok || !d.messages.length) { r.appendChild(el("p", "muted", d.error || "В приложении переписки нет.")); return; }
+      d.messages.forEach(function (m) {
+        var t = (m.text || "").replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+        var b = el("div", "msg " + m.dir, (m.dir === "in" ? "👤 " : m.dir === "sys" ? "" : "🤖 ") + t);
+        (m.files || []).forEach(function (f) {
+          var a = el("div", "file", "📄 " + f.name + " — скачать");
+          a.onclick = function () { K.openLink(K.API + "file?t=" + encodeURIComponent(f.token)); };
+          b.appendChild(a);
+        });
+        r.appendChild(b);
+      });
+    }).catch(function () { r.innerHTML = ""; r.appendChild(el("p", "muted", "Нет связи с сервером.")); });
+  }
+
   function render() {
     if (!D) return;
     // наверху — кнопки, что были в панели админа бота
@@ -83,6 +103,7 @@
       c.appendChild(el("div", "sub", o.services + " · " + o.sum + " ₽\n" + (o.address ? "🏠 " + o.address + "\n" : "") + o.why + "\n" + (o.platform === "max" ? "MAX" : "Telegram") + " · " + o.id + " · " + o.created));
       var a = el("div", "acts"); buttons(a, o.buttons, "cab-said");
       var m = el("button", "", "💬"); m.title = "Ответить клиенту"; m.onclick = function () { replyBox(c, o.platform, o.uid); }; a.appendChild(m);
+      var v = el("button", "", "📄 Переписка"); v.onclick = function () { chatBox(c, o.platform, o.uid); }; a.appendChild(v);
       c.appendChild(a); lo.appendChild(c);
     });
 
@@ -105,6 +126,7 @@
       top.appendChild(el("div", "name", k.name)); top.appendChild(el("span", "chip " + (k.waiting ? "warn" : "ok"), k.waiting ? "ждёт ответа" : "отвечено"));
       c.appendChild(top); c.appendChild(el("div", "sub", (k.platform === "max" ? "MAX" : "Telegram") + " · " + k.ago + "\n" + k.last));
       var a = el("div", "acts"), m = el("button", k.waiting ? "pri" : "", "💬 Ответить"); m.onclick = function () { replyBox(c, k.platform, k.uid); };
+      var v = el("button", "", "📄 Переписка"); v.onclick = function () { chatBox(c, k.platform, k.uid); }; a.appendChild(v);
       a.appendChild(m); c.appendChild(a); lc.appendChild(c);
     });
 
@@ -113,7 +135,11 @@
     D.feed.forEach(function (f) {
       var c = el("div", "card"); c.appendChild(el("div", "src", (f.src === "max" ? "MAX-бот" : "Telegram-бот") + " · " + f.ago));
       var t = el("div", "sub", f.text); t.style.color = "var(--fg)"; c.appendChild(t);
-      if (f.buttons.length) { var a = el("div", "acts"); buttons(a, f.buttons, "feed-said"); c.appendChild(a); }
+      if (f.buttons.length || f.client) {
+        var a = el("div", "acts"); buttons(a, f.buttons, "feed-said");
+        if (f.client) { var v = el("button", "", "📄 Переписка клиента"); v.onclick = function () { chatBox(c, f.client.platform, f.client.uid); }; a.appendChild(v); }
+        c.appendChild(a);
+      }
       lf.appendChild(c);
     });
   }
