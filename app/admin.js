@@ -73,9 +73,7 @@
         var t = (m.text || "").replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
         var b = el("div", "msg " + m.dir, (m.dir === "in" ? "👤 " : m.dir === "sys" ? "" : "🤖 ") + t);
         (m.files || []).forEach(function (f) {
-          var a = el("div", "file", "📄 " + f.name + " — скачать");
-          a.onclick = function () { K.openLink(K.API + "file?t=" + encodeURIComponent(f.token)); };
-          b.appendChild(a);
+          b.appendChild(K.fileRow(f));
         });
         r.appendChild(b);
       });

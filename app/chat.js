@@ -63,9 +63,7 @@
       var d = document.createElement("div"); d.className = "msg " + m.dir + (m.old ? " old" : "");
       var t = document.createElement("div"); safe(m.text, t); d.appendChild(t);
       (m.files || []).forEach(function (f) {
-        var a = document.createElement("div"); a.className = "file"; a.textContent = "📄 " + f.name + " — скачать";
-        a.onclick = function () { K.openLink(K.API + "file?t=" + encodeURIComponent(f.token)); };
-        d.appendChild(a);
+        d.appendChild(K.fileRow(f));
       });
       if (m.buttons && m.buttons.length) {
         var kb = document.createElement("div"); kb.className = "kb";
@@ -74,6 +72,7 @@
           row.forEach(function (b) {
             var btn = document.createElement("button"); btn.textContent = b.t || "";
             btn.onclick = function () {
+              if (b.url && /^https:\/\/spravki\.vseti-site\.ru\//.test(b.url)) { K.saveFile(b.url, "spravka.pdf"); return; }  // «Скачать справку» — методом площадки
               if (b.url) { K.openLink(b.url); return; }
               if (b.cb === "order_start") { K.show("s-svc"); return; }  // заказ — экранами приложения: там же выписка и оплата
               Array.prototype.forEach.call(kb.querySelectorAll("button"), function (x) { x.disabled = true; });
@@ -152,9 +151,7 @@
         var n = document.createElement("small"); n.textContent = "Заказ " + o.id + " от " + o.created.split("-").reverse().join("."); d.appendChild(n);
         var st = document.createElement("span"); st.className = "st"; st.textContent = o.status_text; d.appendChild(st);
         (o.files || []).forEach(function (f) {
-          var fl = document.createElement("div"); fl.className = "file"; fl.textContent = "📄 " + f.name + " — скачать";
-          fl.onclick = function () { K.openLink(K.API + "file?t=" + encodeURIComponent(f.token)); };
-          d.appendChild(fl);
+          d.appendChild(K.fileRow(f));
         });
         var acts = document.createElement("div"); acts.className = "acts2";
         if (o.pay_url) { var pb = document.createElement("button"); pb.textContent = "Оплатить"; pb.onclick = function () { K.openLink(o.pay_url); }; acts.appendChild(pb); }

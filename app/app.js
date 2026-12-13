@@ -28,6 +28,45 @@
     try { if (MX && MX.openLink) { MX.openLink(url); return; } } catch (e) {}
     window.open(url, "_blank");
   }
+  // Файл в телефон: MAX велит скачивать своим WebApp.downloadFile(url, имя) — ссылкой «не поддерживается»
+  // (dev.max.ru/docs/webapps/bridge); в Telegram такой же метод с версии 8.0. Нет метода — ссылкой, как раньше.
+  // Урок «Выписок ЕГРН», заказ 9d2606e1 13.12.2026: «не скачалась» при целом файле с сервера.
+  function latin(n) {
+    var L = "a b v g d e e zh z i y k l m n o p r s t u f kh ts ch sh sch  y  e yu ya".split(" "), A = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+    return String(n || "file").replace(/[а-яё]/gi, function (c) {
+      var i = A.indexOf(c.toLowerCase()), t = L[i] || ""; return c === c.toLowerCase() ? t : t.charAt(0).toUpperCase() + t.slice(1);
+    }).replace(/[^\w.\-]+/g, "_").replace(/^_+|_+$/g, "") || "file";
+  }
+  function saveFile(url, name) {
+    var fn = latin(name);
+    try {
+      if (TG && TG.downloadFile && TG.isVersionAtLeast && TG.isVersionAtLeast("8.0")) {
+        TG.downloadFile({ url: url, file_name: fn }); return;
+      }
+      if (MX && MX.downloadFile) {
+        Promise.resolve(MX.downloadFile(url, fn)).catch(function () {
+          alert("Файл не скачался. Нажмите «Открыть» рядом с файлом или напишите нам.");
+        });
+        return;
+      }
+    } catch (e) {}
+    openLink(url);
+  }
+  // Файл переписки или заказа: «Открыть» (PDF и картинки — на экране) и «Скачать»
+  function fileRow(f, cls) {
+    var d = document.createElement("div"); d.className = cls || "file";
+    var url = API + "file?t=" + encodeURIComponent(f.token);
+    var n = document.createElement("span"); n.style.flex = "1"; n.style.color = "var(--fg, inherit)"; n.textContent = "📄 " + f.name; d.appendChild(n);
+    if (/\.(pdf|jpe?g|png)$/i.test(f.name || "")) {
+      var o = document.createElement("a"); o.href = "#"; o.textContent = "Открыть";
+      o.onclick = function (e) { e.preventDefault(); e.stopPropagation(); openLink(url + "&v=1"); };
+      d.appendChild(o);
+    }
+    var s = document.createElement("a"); s.href = "#"; s.textContent = "Скачать";
+    s.onclick = function (e) { e.preventDefault(); e.stopPropagation(); saveFile(url, f.name); };
+    d.appendChild(s);
+    return d;
+  }
   function rub(n) { return n + " ₽"; }
   function total() { return S.services.filter(function (s) { return S.picked.indexOf(s.code) >= 0; }).reduce(function (a, s) { return a + s.price; }, 0); }
 
@@ -222,7 +261,7 @@
     }, 5000);
   }
 
-  window.KG = { post: post, show: show, openLink: openLink, PLATFORM: PLATFORM, INIT: INIT, API: API, W: W, PREVIEW: PREVIEW,
+  window.KG = { post: post, show: show, openLink: openLink, saveFile: saveFile, fileRow: fileRow, PLATFORM: PLATFORM, INIT: INIT, API: API, W: W, PREVIEW: PREVIEW,
                 setAppOnly: function (v) { S.appOnly = !!v; destLabel(); $("close").textContent = v ? "Открыть переписку" : "Вернуться в чат"; } };  // кабинет админа — admin.js
 
   // --- старт ---
