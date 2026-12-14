@@ -73,7 +73,7 @@
         var t = (m.text || "").replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
         var b = el("div", "msg " + m.dir, (m.dir === "in" ? "👤 " : m.dir === "sys" ? "" : "🤖 ") + t);
         (m.files || []).forEach(function (f) {
-          b.appendChild(K.fileRow(f));
+          b.appendChild(K.fileRow(f, { adm: true }));
         });
         r.appendChild(b);
       });

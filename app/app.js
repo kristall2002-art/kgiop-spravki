@@ -16,6 +16,7 @@
   function $(id) { return document.getElementById(id); }
   function show(id) {
     Array.prototype.forEach.call(document.querySelectorAll(".screen"), function (s) { s.classList.add("hidden"); });
+    if (id !== "s-doc") S.cur = id;
     $(id).classList.remove("hidden"); window.scrollTo(0, 0);
   }
   function auth(o) { o.platform = PLATFORM; o.initData = INIT; if (PREVIEW) o.preview = PREVIEW; return o; }
@@ -28,46 +29,175 @@
     try { if (MX && MX.openLink) { MX.openLink(url); return; } } catch (e) {}
     window.open(url, "_blank");
   }
-  // Файл в телефон: MAX велит скачивать своим WebApp.downloadFile(url, имя) — ссылкой «не поддерживается»
-  // (dev.max.ru/docs/webapps/bridge); в Telegram такой же метод с версии 8.0. Нет метода — ссылкой, как раньше.
-  // Урок «Выписок ЕГРН», заказ 9d2606e1 13.12.2026: «не скачалась» при целом файле с сервера.
+  // ── Файлы по образцу «Выписок ЕГРН» (14.12.2026, Сергей принял у них): главная кнопка — скачать методом площадки
+  // downloadFile (MAX велит так, ссылкой «не поддерживается», dev.max.ru/docs/webapps/bridge; Telegram — с версии 8.0);
+  // «Открыть» — страницы картинками прямо здесь; «Прислать в чат» — файлом от бота; «На почту» — запасной путь.
+  // Ссылку на файл в браузере не открываем никогда: там виден адрес посредника (Сергей через KATE 14.12.2026).
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function latin(n) {
     var L = "a b v g d e e zh z i y k l m n o p r s t u f kh ts ch sh sch  y  e yu ya".split(" "), A = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
     return String(n || "file").replace(/[а-яё]/gi, function (c) {
       var i = A.indexOf(c.toLowerCase()), t = L[i] || ""; return c === c.toLowerCase() ? t : t.charAt(0).toUpperCase() + t.slice(1);
     }).replace(/[^\w.\-]+/g, "_").replace(/^_+|_+$/g, "") || "file";
   }
-  function saveFile(url, name) {
-    var fn = latin(name);
+  var PLAT = (W && W.platform) || "";
+  var MOB = PLAT === "ios" || /^android/.test(PLAT);
+  function fileUrl(f, adm) { return API + "file?t=" + encodeURIComponent(f.token) + (adm ? "&a=1" : ""); }
+  function fpress(f, what) { post("fpress", { t: f.token, what: what, plat: PLAT }).catch(function () {}); }
+  function say(box, html, kind) {
+    if (!box) { if (html) alert(html.replace(/<[^>]+>/g, " ")); return; }
+    box.className = "dlnote" + (kind ? " " + kind : "") + (html ? "" : " hidden"); box.innerHTML = html || "";
+  }
+  function saveFile(f, box, adm) {
+    var url = fileUrl(f, adm), name = latin(f.name), t0 = Date.now();
+    var place = PLAT === "ios" ? "Он сохранён в телефоне, ищите его в приложении «Файлы»" : MOB ? "Он в «Загрузках» телефона" : "Он в папке «Загрузки»";
+    var done = function () { say(box, "✅ <b>Файл скачан.</b> " + place + ":<br><b>" + esc(name) + "</b>", "good"); };
+    var fail = function () { if (!adm) fpress(f, "dl_fail"); say(box, "Телефон не скачал файл. Нажмите «Открыть» или «Прислать в чат».", "bad"); };
+    var wait = function (left) {  // «скачан» пишем, когда сервер отдал файл целиком
+      if (adm) { setTimeout(done, 1500); return; }
+      post("fstate", { t: f.token }).then(function (d) {
+        if (d.ago != null && d.ago * 1000 < Date.now() - t0 + 2000) { setTimeout(done, 800); return; }
+        if (left > 0) setTimeout(function () { wait(left - 1); }, 1500);
+        else say(box, "⏳ Файл ещё скачивается. Когда закончится: " + place.charAt(0).toLowerCase() + place.slice(1) + ". Нет файла? Нажмите «Прислать в чат».");
+      }).catch(done);
+    };
+    var got = function () { if (!adm) fpress(f, "dl_ok"); wait(8); };
+    var blob = function () {  // компьютер и веб-версия: обычное сохранение файла, без перехода по ссылке
+      fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) {
+        var a = document.createElement("a"), u = URL.createObjectURL(b);
+        a.href = u; a.download = f.name || name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+        if (!adm) fpress(f, "dl_ok"); done();
+      }).catch(fail);
+    };
+    if (!adm) fpress(f, "press_dl");
+    say(box, "⏳ Скачиваем файл…");
     try {
       if (TG && TG.downloadFile && TG.isVersionAtLeast && TG.isVersionAtLeast("8.0")) {
-        TG.downloadFile({ url: url, file_name: fn }); return;
-      }
-      if (MX && MX.downloadFile) {
-        Promise.resolve(MX.downloadFile(url, fn)).catch(function () {
-          alert("Файл не скачался. Нажмите «Открыть» рядом с файлом или напишите нам.");
+        TG.downloadFile({ url: url, file_name: name }, function (ok) {
+          if (ok) got(); else { if (!adm) fpress(f, "dl_no"); say(box, "Скачивание отменено."); }
         });
         return;
       }
+      if (MX && MX.downloadFile && PLAT !== "web") {
+        Promise.resolve(MX.downloadFile(url, name)).then(function (r) {
+          if (r && r.status === "cancelled") { if (!adm) fpress(f, "dl_no"); say(box, "Скачивание отменено."); } else got();
+        }, function () { if (MOB) fail(); else blob(); });
+        return;
+      }
+    } catch (e) {}
+    if (MOB) fail(); else blob();
+  }
+
+  // Файл в чат с ботом. В Telegram бот без разрешения писать не может — сначала спрашиваем
+  function toChat(f, box, cb) {
+    say(box, "⏳ Отправляем в чат…");
+    var go = function () {
+      post("ftochat", { t: f.token }).then(function (d) {
+        if (d.status === "ok") {
+          f.mid = d.mid || f.mid || ""; f.bot = d.bot_url;
+          say(box, "✅ " + (d.again ? "Файл уже" : "Файл") + " в чат с ботом. Там его можно открыть, сохранить и переслать." +
+            '<button class="link" data-botchat="1">Открыть чат</button>' + (canShare(f) ? '<button class="link" data-share="1">Переслать в MAX</button>' : ""), "good");
+          bindNote(f, box);
+          if (cb) cb(d);
+          return;
+        }
+        f.bot = d.bot_url;
+        say(box, d.status === "nochat" ? "Чат с ботом у вас ещё не открыт. Откройте его, нажмите «Начать», вернитесь сюда и нажмите ещё раз." +
+          '<button class="link" data-botchat="1">Открыть чат</button>' : "Отправить в чат не получилось. Скачайте файл или попробуйте ещё раз.", "bad");
+        bindNote(f, box);
+      }).catch(function () { say(box, "Нет связи. Попробуйте ещё раз.", "bad"); });
+    };
+    if (TG && TG.requestWriteAccess) { try { TG.requestWriteAccess(function () { go(); }); return; } catch (e) {} }
+    go();
+  }
+  function canShare(f) { return MX && MX.shareMaxContent && PLAT !== "web" && !!f.mid; }
+  function share(f, box) {  // переслать сообщение бота с файлом — окном выбора чата самого MAX
+    if (!canShare(f)) { toChat(f, box, function () { if (canShare(f)) share(f, box); }); return; }
+    Promise.resolve(MX.shareMaxContent({ mid: f.mid, chatType: "DIALOG" })).then(function (r) {
+      if (r && r.status === "shared") { fpress(f, "share"); say(box, "✅ Переслали.", "good"); }
+    }, function () { say(box, 'Переслать отсюда не получилось. Файл в чате с ботом, перешлите его оттуда.<button class="link" data-botchat="1">Открыть чат</button>', "bad"); bindNote(f, box); });
+  }
+  function openChat(url) {
+    try {
+      if (MX && MX.openMaxLink) { MX.openMaxLink(url); return; }
+      if (TG && TG.openTelegramLink) { TG.openTelegramLink(url); return; }
     } catch (e) {}
     openLink(url);
   }
-  // Файл переписки или заказа: «Открыть» (PDF и картинки — на экране) и «Скачать»
-  function fileRow(f, cls) {
-    var d = document.createElement("div"); d.className = cls || "file";
-    var url = API + "file?t=" + encodeURIComponent(f.token);
-    var n = document.createElement("span"); n.style.flex = "1"; n.style.color = "var(--fg, inherit)"; n.textContent = "📄 " + f.name; d.appendChild(n);
-    if (/\.(pdf|jpe?g|png)$/i.test(f.name || "")) {
-      var o = document.createElement("a"); o.href = "#"; o.textContent = "Открыть";
-      o.onclick = function (e) { e.preventDefault(); e.stopPropagation(); openLink(url + "&v=1"); };
-      d.appendChild(o);
+  function bindNote(f, box) {
+    Array.prototype.forEach.call(box.querySelectorAll("[data-botchat]"), function (b) { b.onclick = function (e) { e.stopPropagation(); openChat(f.bot || (TG ? "https://t.me/kgiop_spravka_bot" : "https://max.ru/id780453702801_1_bot")); }; });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-share]"), function (b) { b.onclick = function (e) { e.stopPropagation(); share(f, box); }; });
+  }
+
+  // «Открыть»: страницы PDF картинками (сервер, pdftoppm), картинка — как есть; всё внутри приложения
+  var DOC = { f: null, back: "s-chat", adm: false };
+  function viewDoc(f, adm) {
+    var box = $("doc-pages");
+    DOC.f = f; DOC.adm = !!adm; DOC.back = S.cur || "s-chat";
+    box.className = "doc"; $("doc-zoom").textContent = "🔍 Крупнее";
+    say($("doc-note"), "");
+    $("doc-share").classList.toggle("hidden", !!adm);
+    $("doc-share").textContent = MX ? "📤 Поделиться" : "💬 Прислать в чат";
+    show("s-doc");
+    if (!adm) fpress(f, "press_open");
+    if (/\.(jpe?g|png)$/i.test(f.name || "")) { box.innerHTML = '<img alt="" src="' + esc(fileUrl(f, true)) + '">'; return; }
+    box.innerHTML = '<p class="muted">Готовим страницы…</p>';
+    post("fview", { t: f.token }).then(function (r) {
+      if (DOC.f !== f) return;
+      if (r.status !== "ok") { box.innerHTML = '<p class="muted">Показать здесь не получилось. Скачайте файл кнопкой ниже или напишите нам.</p>'; return; }
+      box.innerHTML = r.pages.map(function (p, i) {
+        return '<img alt="Страница ' + (i + 1) + '" src="' + esc(API + p) + '"' + (i > 1 ? ' loading="lazy"' : "") + ">";
+      }).join("") + (r.cut ? '<p class="muted">Показаны первые ' + r.pages.length + " страниц, остальные — в файле.</p>" : "");
+    }).catch(function () { box.innerHTML = '<p class="muted">Нет связи. Вернитесь и попробуйте ещё раз.</p>'; });
+  }
+
+  // Блок файла. opt.full — выдача клиенту: главная «Скачать», «Открыть», «В чат», opt.mail — «На почту»;
+  // иначе (файл клиента, просмотр Сергея) — строка «Открыть · Скачать». opt.adm — смотрит Сергей
+  function fileRow(f, opt) {
+    opt = opt || {};
+    var pdf = /\.pdf$/i.test(f.name || ""), viewable = pdf || /\.(jpe?g|png)$/i.test(f.name || "");
+    var d = document.createElement("div"); d.className = opt.full ? "fbox" : "file";
+    d.onclick = function (e) { e.stopPropagation(); };
+    var note = function () { var n = document.createElement("div"); n.className = "dlnote hidden"; return n; };
+    var btn = function (cls, text, fn) { var b = document.createElement("button"); b.className = cls; b.textContent = text; b.onclick = fn; d.appendChild(b); return b; };
+    var nm = document.createElement("span"); nm.className = "fname"; nm.textContent = "📄 " + f.name; d.appendChild(nm);
+    if (!opt.full) {
+      var n0 = note();
+      if (viewable) btn("link", "Открыть", function () { viewDoc(f, opt.adm); });
+      btn("link", "Скачать", function () { saveFile(f, n0, opt.adm); });
+      d.appendChild(n0);
+      return d;
     }
-    var s = document.createElement("a"); s.href = "#"; s.textContent = "Скачать";
-    s.onclick = function (e) { e.preventDefault(); e.stopPropagation(); saveFile(url, f.name); };
-    d.appendChild(s);
+    var n1 = note(), n2 = note();
+    btn("main", pdf ? "📥 Скачать файл PDF" : "📥 Скачать файл", function () { saveFile(f, n1); });
+    d.appendChild(n1);
+    if (viewable) btn("gb", "📄 Открыть", function () { viewDoc(f); });
+    btn("gb", "💬 Прислать в чат " + (TG ? "Telegram" : "MAX"), function () { toChat(f, n2); });
+    d.appendChild(n2);
+    if (opt.mail) {
+      var n3 = note(), form = document.createElement("div"); form.className = "mailf hidden";
+      form.innerHTML = '<input type="email" class="field" inputmode="email" autocomplete="email" placeholder="name@mail.ru"><button class="main">Отправить письмо</button>';
+      btn("gb", "✉️ Прислать на почту", function () { form.classList.toggle("hidden"); if (!form.classList.contains("hidden")) form.querySelector("input").focus(); });
+      d.appendChild(form); d.appendChild(n3);
+      form.querySelector("button").onclick = function () {
+        var b = this, to = form.querySelector("input").value.trim();
+        if (!to) { form.querySelector("input").focus(); return; }
+        b.disabled = true; say(n3, "⏳ Отправляем письмо…");
+        post("fmail", { t: f.token, email: to }).then(function (r) {
+          b.disabled = false;
+          say(n3, (r.status === "ok" ? "✅ " : "") + esc(r.text || "Письмо сейчас не ушло. Попробуйте ещё раз или напишите нам."), r.status === "ok" ? "good" : "bad");
+          if (r.status === "ok") form.classList.add("hidden");
+        }).catch(function () { b.disabled = false; say(n3, "Нет связи. Попробуйте ещё раз.", "bad"); });
+      };
+    }
     return d;
   }
   function rub(n) { return n + " ₽"; }
+  $("doc-zoom").onclick = function () { var b = $("doc-pages"), big = b.classList.toggle("big"); this.textContent = big ? "🔍 Мельче" : "🔍 Крупнее"; };
+  $("doc-save").onclick = function () { if (DOC.f) saveFile(DOC.f, $("doc-note"), DOC.adm); };
+  $("doc-share").onclick = function () { if (!DOC.f) return; if (MX) share(DOC.f, $("doc-note")); else toChat(DOC.f, $("doc-note")); };
+  $("doc-back").onclick = function () { DOC.f = null; show(DOC.back); };
   function total() { return S.services.filter(function (s) { return S.picked.indexOf(s.code) >= 0; }).reduce(function (a, s) { return a + s.price; }, 0); }
 
   // --- 1. услуги ---
@@ -261,7 +391,7 @@
     }, 5000);
   }
 
-  window.KG = { post: post, show: show, openLink: openLink, saveFile: saveFile, fileRow: fileRow, PLATFORM: PLATFORM, INIT: INIT, API: API, W: W, PREVIEW: PREVIEW,
+  window.KG = { post: post, show: show, openLink: openLink, saveFile: saveFile, fileRow: fileRow, viewDoc: viewDoc, DOC: DOC, share: share, toChat: toChat, PLATFORM: PLATFORM, INIT: INIT, API: API, W: W, PREVIEW: PREVIEW,
                 setAppOnly: function (v) { S.appOnly = !!v; destLabel(); $("close").textContent = v ? "Открыть переписку" : "Вернуться в чат"; } };  // кабинет админа — admin.js
 
   // --- старт ---

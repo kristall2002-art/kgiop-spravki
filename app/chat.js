@@ -55,6 +55,16 @@
     return p(d.getDate()) + "." + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
   }
 
+  // «Скачать справку» (наш адрес spravki.vseti-site.ru): скачать методом площадки, без него — ссылкой
+  function dlUrl(url) {
+    var W = K.W, name = "spravka_kgiop.pdf";
+    try {
+      if (K.PLATFORM === "tg" && W && W.downloadFile && W.isVersionAtLeast && W.isVersionAtLeast("8.0")) { W.downloadFile({ url: url, file_name: name }); return; }
+      if (K.PLATFORM === "max" && W && W.downloadFile) { W.downloadFile(url, name); return; }
+    } catch (e) {}
+    K.openLink(url);
+  }
+
   // --- переписка ---
   function render() {
     var box = $("chat-list"); box.innerHTML = "";
@@ -63,7 +73,7 @@
       var d = document.createElement("div"); d.className = "msg " + m.dir + (m.old ? " old" : "");
       var t = document.createElement("div"); safe(m.text, t); d.appendChild(t);
       (m.files || []).forEach(function (f) {
-        d.appendChild(K.fileRow(f));
+        d.appendChild(K.fileRow(f, { full: m.dir === "out" }));
       });
       if (m.buttons && m.buttons.length) {
         var kb = document.createElement("div"); kb.className = "kb";
@@ -72,7 +82,7 @@
           row.forEach(function (b) {
             var btn = document.createElement("button"); btn.textContent = b.t || "";
             btn.onclick = function () {
-              if (b.url && /^https:\/\/spravki\.vseti-site\.ru\//.test(b.url)) { K.saveFile(b.url, "spravka.pdf"); return; }  // «Скачать справку» — методом площадки
+              if (b.url && /^https:\/\/spravki\.vseti-site\.ru\//.test(b.url)) { dlUrl(b.url); return; }  // «Скачать справку» — методом площадки
               if (b.url) { K.openLink(b.url); return; }
               if (b.cb === "order_start") { K.show("s-svc"); return; }  // заказ — экранами приложения: там же выписка и оплата
               Array.prototype.forEach.call(kb.querySelectorAll("button"), function (x) { x.disabled = true; });
@@ -151,7 +161,7 @@
         var n = document.createElement("small"); n.textContent = "Заказ " + o.id + " от " + o.created.split("-").reverse().join("."); d.appendChild(n);
         var st = document.createElement("span"); st.className = "st"; st.textContent = o.status_text; d.appendChild(st);
         (o.files || []).forEach(function (f) {
-          d.appendChild(K.fileRow(f));
+          d.appendChild(K.fileRow(f, { full: true, mail: true }));
         });
         var acts = document.createElement("div"); acts.className = "acts2";
         if (o.pay_url) { var pb = document.createElement("button"); pb.textContent = "Оплатить"; pb.onclick = function () { K.openLink(o.pay_url); }; acts.appendChild(pb); }

@@ -82,3 +82,19 @@ button.go{padding:12px 16px;border:0;border-radius:10px;background:var(--acc);co
 .order.focus{border:2px solid var(--acc)}
 .order .file{display:flex;gap:8px;margin-top:8px;padding:9px 10px;border-radius:10px;background:var(--bg);color:var(--acc);border:1px solid var(--line);cursor:pointer;font-size:14px}
 .cchat{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:420px;overflow:auto}.cchat .msg{max-width:100%;font-size:14px}
+
+/* файлы по образцу «Выписок ЕГРН» (14.12.2026) */
+.fbox{margin-top:8px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.fbox .fname,.file .fname{font-size:14px;color:var(--fg);word-break:break-word}
+.fbox button.main{flex:none;padding:12px}
+.fbox button.gb{padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:15px;cursor:pointer;text-align:left}
+.file{flex-wrap:wrap}.file .fname{flex:1 1 100%}
+button.link{background:none;border:0;padding:4px 8px 4px 0;color:var(--acc);font-size:15px;cursor:pointer;text-decoration:underline}
+.dlnote{font-size:14px;line-height:1.4;padding:8px 10px;border-radius:10px;background:var(--card);color:var(--fg);flex:1 1 100%}
+.dlnote.good{background:rgba(31,122,77,.12)}.dlnote.bad{background:rgba(179,38,30,.10)}.dlnote.hidden{display:none}
+.dlnote button.link{display:block;margin-top:4px}
+.mailf{display:flex;flex-direction:column;gap:8px}.mailf.hidden{display:none}
+.doc{display:flex;flex-direction:column;gap:10px;margin:10px 0;overflow-x:auto}
+.doc img{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.doc.big img{width:200%;max-width:none}
+.row2{display:flex;gap:8px}

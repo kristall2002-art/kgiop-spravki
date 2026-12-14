@@ -7,7 +7,7 @@
 <script>/* Telegram (данные запуска #tgWebAppData или ?p=tg) — наша копия скрипта Telegram: telegram.org из России не открывается и страница висела бы белой; иначе (MAX) — только мост MAX. 02.12.2026 */
 var _tg = /tgWebAppData=/.test(location.hash) || /[?&]p=tg(&|$)/.test(location.search); try { _tg = _tg || /tgWebAppData/.test(sessionStorage.getItem('__telegram__initParams') || ''); } catch (e) {}
 document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<script src="https://st.max.ru/js/max-web-app.js"><\/script>');</script>
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 </head>
 <body>
 <main id="app">
@@ -99,6 +99,16 @@ document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<scr
   <div id="chat-list" class="chat"></div>
   <div class="bottom compose"><label class="go attach">📎<input type="file" id="chat-file" multiple hidden></label><textarea id="chat-text" class="field" rows="1" placeholder="Ваш вопрос"></textarea><button class="go" id="chat-send">➤</button></div>
 </section>
+<section id="s-doc" class="screen hidden">
+  <button class="ghost" id="doc-zoom">🔍 Крупнее</button>
+  <div id="doc-pages" class="doc"></div>
+  <div class="bottom col">
+    <div id="doc-note" class="dlnote hidden"></div>
+    <div class="row2"><button class="main" id="doc-save">📥 Скачать</button><button class="main" id="doc-share">📤 Поделиться</button></div>
+    <button class="ghost" id="doc-back">← Назад</button>
+  </div>
+</section>
+
 <section id="s-cab" class="screen hidden">
   <h1 class="cab-h">Кабинет</h1>
   <div class="tabs" id="cab-tabs"><button data-t="orders" class="on">Заказы <i id="n-orders"></i></button><button data-t="week">Неделя</button><button data-t="clients">Клиенты <i id="n-clients"></i></button></div>
@@ -119,8 +129,8 @@ document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<scr
   <div class="spacer"></div>
 </section>
 </main>
-<script src="app.js?v=10"></script>
-<script src="chat.js?v=4"></script>
-<script src="admin.js?v=3"></script>
+<script src="app.js?v=11"></script>
+<script src="chat.js?v=5"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>
