@@ -64,12 +64,9 @@ document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<scr
     <label class="opt"><input type="radio" name="dest" value="chat" checked><span id="dest-chat">В чат с ботом</span></label>
     <label class="opt"><input type="radio" name="dest" value="email"><span>На почту</span></label>
   </div>
+  <p id="mail-label" class="small hidden" style="margin:12px 0 0">Почта для чека и готового заказа. Как храним данные — в <a href="#" id="policy">Политике</a></p>
   <input type="email" id="email" class="field hidden" placeholder="name@mail.ru" autocomplete="email">
-  <div id="contact-box" class="hidden" style="margin-top:12px">
-    <label for="contact" class="small">Почта для готового заказа — можно не указывать</label>
-    <input type="email" id="contact" class="field" inputmode="email" placeholder="name@mail.ru" autocomplete="email">
-    <p class="muted small">Если чат с ботом будет недоступен, пришлём готовые документы на неё. Рассылок и рекламы не будет.</p>
-  </div>
+  <input type="email" id="contact" class="field hidden" inputmode="email" placeholder="Можно не указывать" autocomplete="email">
   <div class="summary" id="summary"></div>
   <p class="muted small">Нажимая «Оплатить», вы принимаете <a href="#" id="offer">договор оферты и политику персональных данных</a>.</p>
   <div id="dest-error" class="status err hidden"></div>

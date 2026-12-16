@@ -317,8 +317,8 @@
   Array.prototype.forEach.call(document.getElementsByName("dest"), function (r) {
     r.onchange = function () { $("email").classList.toggle("hidden", dest() !== "email"); contactBox(); };
   });
-  // «Почта для готового заказа» — по желанию; выбрал ответ на Email — почта уже есть, второго поля нет (16.12.2026)
-  function contactBox() { $("contact-box").classList.toggle("hidden", !S.askMail || dest() === "email"); }
+  // почта для чека и готового заказа — по желанию; выбрал ответ на Email — поле одно, обязательное (16.12.2026)
+  function contactBox() { $("mail-label").classList.toggle("hidden", !S.askMail); $("contact").classList.toggle("hidden", !S.askMail || dest() === "email"); }
   function dest() { return document.querySelector('input[name="dest"]:checked').value; }
   function summary() {
     var items = S.services.filter(function (s) { return S.picked.indexOf(s.code) >= 0; });
@@ -330,6 +330,7 @@
     $("pay").textContent = "Оплатить " + rub(total());
     return items.map(function (s) { return "• " + s.short + " — " + rub(s.price); }).join("\n") + (addr ? "\n🏠 " + addr : "") + "\n💰 Итого: " + rub(total());
   }
+  $("policy").onclick = function (e) { e.preventDefault(); openLink(SITE + "offerta.html#pd"); };
   $("offer").onclick = function (e) { e.preventDefault(); openLink(SITE + "offerta.html"); };
   function pay(dupOk) {
     var err = $("dest-error"); err.classList.add("hidden");
