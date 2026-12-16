@@ -67,6 +67,7 @@ document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<scr
   <p id="mail-label" class="small hidden" style="margin:12px 0 0">Почта для чека и готового заказа. Как храним данные — в <a href="#" id="policy">Политике</a></p>
   <input type="email" id="email" class="field hidden" placeholder="name@mail.ru" autocomplete="email">
   <input type="email" id="contact" class="field hidden" inputmode="email" placeholder="Можно не указывать" autocomplete="email">
+  <p class="muted small hidden" id="mail-bad" style="margin:6px 0 0">⚠️ Похоже, в адресе ошибка: чек и готовый заказ туда не придут. Оплатить можно и так.</p>
   <div class="summary" id="summary"></div>
   <p class="muted small">Нажимая «Оплатить», вы принимаете <a href="#" id="offer">договор оферты и политику персональных данных</a>.</p>
   <div id="dest-error" class="status err hidden"></div>
@@ -131,7 +132,7 @@ document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<scr
   <div class="spacer"></div>
 </section>
 </main>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 <script src="chat.js?v=7"></script>
 <script src="admin.js?v=5"></script>
 </body>

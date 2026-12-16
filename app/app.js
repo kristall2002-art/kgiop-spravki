@@ -318,7 +318,16 @@
     r.onchange = function () { $("email").classList.toggle("hidden", dest() !== "email"); contactBox(); };
   });
   // почта для чека и готового заказа — по желанию; выбрал ответ на Email — поле одно, обязательное (16.12.2026)
-  function contactBox() { $("mail-label").classList.toggle("hidden", !S.askMail); $("contact").classList.toggle("hidden", !S.askMail || dest() === "email"); }
+  function contactBox() { $("mail-label").classList.toggle("hidden", !S.askMail); $("contact").classList.toggle("hidden", !S.askMail || dest() === "email"); mailHint(); }
+  // подсказка под полем; оплату не держит: негодную почту сервер в чек не берёт. Та же проверка — EMAIL_RE в receipts.py
+  function mailHint() {
+    var v = $(dest() === "email" ? "email" : "contact").value.trim();
+    $("mail-bad").classList.toggle("hidden", !S.askMail || !v || (v !== S.badMail && /^[A-Za-z0-9_%+\-]+(\.[A-Za-z0-9_%+\-]+)*@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z0-9\-]{2,}$/.test(v)));
+  }
+  ["email", "contact"].forEach(function (id) {
+    $(id).addEventListener("blur", mailHint);
+    $(id).addEventListener("input", function () { if (!$("mail-bad").classList.contains("hidden")) mailHint(); });
+  });
   function dest() { return document.querySelector('input[name="dest"]:checked').value; }
   function summary() {
     var items = S.services.filter(function (s) { return S.picked.indexOf(s.code) >= 0; });
@@ -356,6 +365,10 @@
         $("pay-text").textContent = (r.again ? "Этот заказ уже создан — даём ту же ссылку. " : "")
           + "Оплатите заказ на странице ЮKassa. Оплата подтвердится сама в течение минуты. Ссылка действует 1 час."
           + (S.appOnly ? " Заказ с кнопкой оплаты есть и в разделе «Мои заказы»." : " Заказ с кнопкой оплаты продублировали в чат с ботом.");
+        if (r.mail_bad) {  // в адресе ошибка или касса его не приняла: счёт создан без почты клиента
+          S.badMail = (d === "email" ? body.email : body.contact) || ""; mailHint();
+          $("pay-text").textContent += " В адресе почты, похоже, ошибка: чек туда не придёт, копия чека будет в разделе «Мои заказы».";
+        }
         openLink(S.payUrl); watch();
       }
       show("s-pay");
@@ -364,11 +377,6 @@
   $("pay").onclick = function () {
     if (dest() === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("email").value.trim())) {
       var e = $("dest-error"); e.textContent = "Проверьте адрес почты."; e.classList.remove("hidden"); return;
-    }
-    var c = $("contact").value.trim();
-    if (S.askMail && dest() !== "email" && c && S.badMail !== c && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) {
-      S.badMail = c;  // предупреждаем один раз: второе нажатие платит и без почты
-      var m = $("dest-error"); m.textContent = "Похоже, в почте опечатка. Исправьте её или нажмите «Оплатить» ещё раз — оформим без почты."; m.classList.remove("hidden"); return;
     }
     pay(false);
   };
