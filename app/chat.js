@@ -168,6 +168,18 @@
         var acts = document.createElement("div"); acts.className = "acts2";
         if (o.pay_url) { var pb = document.createElement("button"); pb.textContent = "Оплатить"; pb.onclick = function () { K.openLink(o.pay_url); }; acts.appendChild(pb); }
         var cb = document.createElement("button"); cb.className = "g"; cb.textContent = "Переписка"; cb.onclick = K.openChat; acts.appendChild(cb);
+        if (o.receipt) {
+          var rb = document.createElement("button"), rn = document.createElement("div"); rb.className = "g"; rb.textContent = "🧾 Копия чека";
+          rb.onclick = function () {
+            rb.disabled = true; rn.className = "dlnote"; rn.textContent = "⏳ Готовим копию чека…";
+            K.post("receipt", { order_id: o.id }).then(function (r) {
+              rb.disabled = false;
+              if (!r.ok) { rn.textContent = r.error || "Не получилось. Попробуйте ещё раз."; return; }
+              rn.className = "hidden"; rb.classList.add("hidden"); d.insertBefore(K.fileRow(r.file, { full: true }), acts);
+            }).catch(function () { rb.disabled = false; rn.textContent = "Нет связи с сервером. Попробуйте ещё раз."; });
+          };
+          acts.appendChild(rb); d.appendChild(rn);
+        }
         d.appendChild(acts);
         box.appendChild(d);
         if (o.id === C.focus && !quiet) setTimeout(function () { d.scrollIntoView({ block: "center" }); }, 50);

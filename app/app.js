@@ -315,8 +315,10 @@
   function destLabel() { $("dest-chat").textContent = S.appOnly ? "Сюда, в приложение (раздел «Переписка»)" : PLATFORM === "tg" ? "В этот чат Telegram" : "В этот чат MAX"; }
   destLabel();
   Array.prototype.forEach.call(document.getElementsByName("dest"), function (r) {
-    r.onchange = function () { $("email").classList.toggle("hidden", dest() !== "email"); };
+    r.onchange = function () { $("email").classList.toggle("hidden", dest() !== "email"); contactBox(); };
   });
+  // «Почта для готового заказа» — по желанию; выбрал ответ на Email — почта уже есть, второго поля нет (16.12.2026)
+  function contactBox() { $("contact-box").classList.toggle("hidden", !S.askMail || dest() === "email"); }
   function dest() { return document.querySelector('input[name="dest"]:checked').value; }
   function summary() {
     var items = S.services.filter(function (s) { return S.picked.indexOf(s.code) >= 0; });
@@ -333,6 +335,7 @@
     var err = $("dest-error"); err.classList.add("hidden");
     var d = dest(), body = { order_id: S.order, services: S.picked, mode: S.mode,
       delivery: d === "email" ? "email" : (PLATFORM === "tg" ? "telegram" : "max_self"), email: $("email").value.trim() };
+    if (S.askMail && d !== "email") body.contact = $("contact").value.trim();
     if (dupOk) body.dup_ok = true;
     var b = $("pay"); b.disabled = true; b.textContent = "⏳ Создаём ссылку на оплату…";
     post("order", body).then(function (r) {
@@ -360,6 +363,11 @@
   $("pay").onclick = function () {
     if (dest() === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("email").value.trim())) {
       var e = $("dest-error"); e.textContent = "Проверьте адрес почты."; e.classList.remove("hidden"); return;
+    }
+    var c = $("contact").value.trim();
+    if (S.askMail && dest() !== "email" && c && S.badMail !== c && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) {
+      S.badMail = c;  // предупреждаем один раз: второе нажатие платит и без почты
+      var m = $("dest-error"); m.textContent = "Похоже, в почте опечатка. Исправьте её или нажмите «Оплатить» ещё раз — оформим без почты."; m.classList.remove("hidden"); return;
     }
     pay(false);
   };
@@ -400,6 +408,6 @@
   if (PREVIEW) $("preview-note").classList.remove("hidden");
   // пункты — под этого человека: подпись площадки уходит POST-ом (охранное обязательство пока видит только админ)
   post("config", {}).catch(function () { return fetch(API + "config").then(function (r) { return r.json(); }); }).then(function (c) {
-    S.services = c.services; S.egrnBot = c.egrn_bot || {}; renderSvc(); window.KG.setAppOnly(c.app_only);
+    S.services = c.services; S.egrnBot = c.egrn_bot || {}; renderSvc(); window.KG.setAppOnly(c.app_only); S.askMail = !!c.ask_mail; contactBox();
   }).catch(function () { $("svc-list").textContent = "Нет связи с сервером. Закройте и откройте приложение ещё раз."; });
 })();

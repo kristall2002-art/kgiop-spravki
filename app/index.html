@@ -65,6 +65,11 @@ document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<scr
     <label class="opt"><input type="radio" name="dest" value="email"><span>На почту</span></label>
   </div>
   <input type="email" id="email" class="field hidden" placeholder="name@mail.ru" autocomplete="email">
+  <div id="contact-box" class="hidden" style="margin-top:12px">
+    <label for="contact" class="small">Почта для готового заказа — можно не указывать</label>
+    <input type="email" id="contact" class="field" inputmode="email" placeholder="name@mail.ru" autocomplete="email">
+    <p class="muted small">Если чат с ботом будет недоступен, пришлём готовые документы на неё. Рассылок и рекламы не будет.</p>
+  </div>
   <div class="summary" id="summary"></div>
   <p class="muted small">Нажимая «Оплатить», вы принимаете <a href="#" id="offer">договор оферты и политику персональных данных</a>.</p>
   <div id="dest-error" class="status err hidden"></div>
@@ -129,8 +134,8 @@ document.write(_tg ? '<script src="tg-web-app.js?v=59551cf1"><\/script>' : '<scr
   <div class="spacer"></div>
 </section>
 </main>
-<script src="app.js?v=11"></script>
-<script src="chat.js?v=6"></script>
+<script src="app.js?v=12"></script>
+<script src="chat.js?v=7"></script>
 <script src="admin.js?v=5"></script>
 </body>
 </html>
