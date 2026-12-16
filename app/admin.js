@@ -75,6 +75,7 @@
         (m.files || []).forEach(function (f) {
           b.appendChild(K.fileRow(f, { adm: true }));
         });
+        if (m.nfy) b.appendChild(el("p", "muted", "🔔 " + m.nfy));
         r.appendChild(b);
       });
     }).catch(function () { r.innerHTML = ""; r.appendChild(el("p", "muted", "Нет связи с сервером.")); });

@@ -103,8 +103,10 @@
   }
   function load(scroll) {
     if (K.PREVIEW) { C.msgs = [{ id: 1, dir: "out", ts: Date.now() / 1000, text: "Просмотр: здесь будет переписка клиента с ботом.", buttons: [], files: [] }]; render(); return; }
+    if (document.visibilityState === "hidden") return;  // приложение свёрнуто — клиент не в нём, уведомление об ответе должно уйти в чат
     if (C.busy) return; C.busy = true;
-    K.post("chat", {}).then(function (r) {
+    var isOpen = !$("s-chat").classList.contains("hidden") && document.visibilityState !== "hidden";  // ответ клиент видит — серверу: уведомление прочитано
+    K.post("chat", { open: isOpen ? 1 : 0 }).then(function (r) {
       C.busy = false;
       if (!r.ok) return;
       var sig = JSON.stringify(r.messages);
@@ -149,7 +151,7 @@
     var box = $("orders-list");
     if (K.PREVIEW) { box.innerHTML = '<p class="muted">Просмотр: здесь будут заказы клиента.</p>'; return; }
     if (!quiet) box.innerHTML = '<p class="muted">⏳ Загружаем…</p>';
-    K.post("chat", { orders: 1 }).then(function (r) {
+    K.post("chat", { orders: 1, open: 0 }).then(function (r) {
       box.innerHTML = "";
       var list = (r && r.orders) || [];
       C.waitPay = list.some(function (o) { return o.id === C.focus && o.status === "pending"; });
