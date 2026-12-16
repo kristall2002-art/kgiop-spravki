@@ -369,6 +369,7 @@
           S.badMail = (d === "email" ? body.email : body.contact) || ""; mailHint();
           $("pay-text").textContent += " В адресе почты, похоже, ошибка: чек туда не придёт, копия чека будет в разделе «Мои заказы».";
         }
+        $("pay-icon").textContent = "💳"; $("pay-title").textContent = "Оплата открыта"; $("pay-again").classList.remove("hidden");
         openLink(S.payUrl); watch();
       }
       show("s-pay");
@@ -380,7 +381,28 @@
     }
     pay(false);
   };
-  $("pay-again").onclick = function () { if (S.payUrl) openLink(S.payUrl); };
+  // Кнопка оплаты готового заказа: сервер спрашивает ЮKassa о прежних платежах и даёт рабочую ссылку (16.12.2026).
+  // На экране оплаты «уже оплачен» не пишем: он сам сменится на «Оплата получена». Сервер не ответил — fallback, ссылка, что уже есть
+  function payOrder(id, fallback, btn, done) {
+    var t = btn && btn.textContent;
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ Создаём ссылку на оплату…"; }
+    function end(url, paid, error) {
+      if (btn) { btn.disabled = false; btn.textContent = t; }
+      if (url) openLink(url); else if (error && !(paid && btn && btn.id === "pay-again")) alert(S.appOnly ? error.replace("напишите нам в чат с ботом", "напишите нам в разделе «Переписка»") : error);
+      if (done) done(url, paid);
+    }
+    post("order", { pay: id }).then(function (r) { end(r.ok ? r.pay_url : "", !!r.paid, r.error || "Не получилось. Попробуйте ещё раз."); })
+      .catch(function () { end(fallback || "", false, "Нет связи с сервером. Попробуйте ещё раз."); });
+  }
+  $("pay-again").onclick = function () {
+    payOrder(S.order, S.payUrl, this, function (url) {
+      if (url) {
+        S.payUrl = url; $("pay-icon").textContent = "💳"; $("pay-title").textContent = "Оплата открыта";
+        $("pay-text").textContent = "Оплатите заказ на странице ЮKassa. Оплата подтвердится сама в течение минуты. Ссылка действует 1 час.";
+      }
+      watch();  // оплачен по прежней ссылке — экран обновится сам
+    });
+  };
   $("close").onclick = function () { if (S.appOnly && window.KG && KG.openChat) { KG.openChat(); return; } try { if (W && W.close) { W.close(); return; } } catch (e) {} history.back(); };
   Array.prototype.forEach.call(document.querySelectorAll("[data-back]"), function (b) {
     b.onclick = function () { show(b.getAttribute("data-back")); };
@@ -402,13 +424,12 @@
           clearInterval(timer);
           $("pay-icon").textContent = "⌛"; $("pay-title").textContent = "Ссылка на оплату истекла";
           $("pay-text").textContent = "Деньги не списаны. Заказ сохранён: оплатить можно кнопкой " + (S.appOnly ? "в разделе «Мои заказы»." : "в чате с ботом.");
-          $("pay-again").classList.add("hidden");
         }
       }).catch(function () {});
     }, 5000);
   }
 
-  window.KG = { post: post, show: show, openLink: openLink, saveFile: saveFile, fileRow: fileRow, viewDoc: viewDoc, DOC: DOC, share: share, toChat: toChat, PLATFORM: PLATFORM, INIT: INIT, API: API, W: W, PREVIEW: PREVIEW,
+  window.KG = { post: post, show: show, openLink: openLink, payOrder: payOrder, saveFile: saveFile, fileRow: fileRow, viewDoc: viewDoc, DOC: DOC, share: share, toChat: toChat, PLATFORM: PLATFORM, INIT: INIT, API: API, W: W, PREVIEW: PREVIEW,
                 setAppOnly: function (v) { S.appOnly = !!v; destLabel(); $("close").textContent = v ? "Открыть переписку" : "Вернуться в чат"; } };  // кабинет админа — admin.js
 
   // --- старт ---
