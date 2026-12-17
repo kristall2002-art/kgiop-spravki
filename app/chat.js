@@ -193,7 +193,12 @@
   if (/^o_/.test(sp)) { C.focus = sp.slice(2); K.show("s-orders"); }  // возврат после оплаты — на экран заказа
   else if (sp === "orders") K.show("s-orders");
   else if (sp === "services") { K.show("s-chat"); K.post("chat/press", { payload: "svc_header", msg: 0 }).then(function () { load(true); setTimeout(load, 2000); }); }
-  else if (Q.get("open") === "chat" || sp === "chat") K.show("s-chat");
+  else if (Q.get("open") === "chat" || sp === "chat") {  // кнопка бота: есть заказ или наш ответ — «Переписка», иначе остаёмся на начале заказа
+    if (K.PREVIEW) K.show("s-chat");
+    else K.post("chat", { enter: 1 }).then(function (r) {
+      if (r && r.to_chat === false) load(); else if (!$("s-svc").classList.contains("hidden")) K.show("s-chat");
+    }).catch(function () {});
+  }
   else if (!K.PREVIEW) load();
   setInterval(function () { if ($("s-chat").classList.contains("hidden")) load(); }, 30000);
 })();
