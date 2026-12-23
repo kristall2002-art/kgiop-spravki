@@ -51,7 +51,20 @@
   function saveFile(f, box, adm) {
     var url = fileUrl(f, adm), name = latin(f.name), t0 = Date.now();
     var place = PLAT === "ios" ? "Он сохранён в телефоне, ищите его в приложении «Файлы»" : MOB ? "Он в «Загрузках» телефона" : "Он в папке «Загрузки»";
-    var done = function () { say(box, "✅ <b>Файл скачан.</b> " + place + ":<br><b>" + esc(name) + "</b>", "good"); };
+    // Где искать — по телефону; второе скачивание того же файла за 15 минут — человек, похоже, не нашёл первый:
+    // подсказка крупнее, с «Открыть» и почтой (Сергей через KATE 23.12.2026, по образцу «Выписок ЕГРН»)
+    var how = PLAT === "ios" ? "Откройте приложение «Файлы» и найдите файл по названию." :
+      MOB ? "Откройте приложение «Файлы» или «Мои файлы» → «Загрузки»." : "";
+    var key = "dl:" + f.token, prev = 0;
+    try { prev = +localStorage.getItem(key) || 0; if (!adm) localStorage.setItem(key, String(t0)); } catch (e) {}
+    var again = !adm && prev && t0 - prev < 15 * 60000;
+    var done = function () {
+      if (!again) { say(box, "✅ <b>Файл скачан.</b> " + place + ":<br><b>" + esc(name) + "</b>" + (how ? "<br>" + how : ""), "good"); return; }
+      say(box, "📂 <b>Этот файл уже у вас в телефоне</b> — скачан и в прошлый раз. " + place + ":<br><b>" + esc(name) + "</b>" +
+        (how ? "<br>" + how : "") + "<br>Прочитать его можно и здесь — кнопка «Открыть». " +
+        (f.mail && !f.mail.bounced ? "Он и на вашей почте " + esc(f.mail.to) + " — письмо " + esc(f.mail.at || "уже ушло") + ". Не видно — посмотрите «Спам»." :
+         "Или пришлём его на почту — в «Моих заказах»."), "loud");
+    };
     var fail = function () { if (!adm) fpress(f, "dl_fail"); say(box, "Телефон не скачал файл. Нажмите «Открыть» или «Прислать в чат».", "bad"); };
     var wait = function (left) {  // «скачан» пишем, когда сервер отдал файл целиком
       if (adm) { setTimeout(done, 1500); return; }
@@ -152,7 +165,7 @@
     }).catch(function () { box.innerHTML = '<p class="muted">Нет связи. Вернитесь и попробуйте ещё раз.</p>'; });
   }
 
-  // Блок файла. opt.full — выдача клиенту: главная «Скачать», «Открыть», «В чат», opt.mail — «На почту»;
+  // Блок файла. opt.full — выдача клиенту: главная «Скачать», «Открыть», «В чат» (почта — mailBox, одна на заказ);
   // иначе (файл клиента, просмотр Сергея) — строка «Открыть · Скачать». opt.adm — смотрит Сергей
   function fileRow(f, opt) {
     opt = opt || {};
@@ -175,23 +188,46 @@
     if (viewable) btn("gb", "📄 Открыть", function () { viewDoc(f); });
     btn("gb", "💬 Прислать в чат " + (TG ? "Telegram" : "MAX"), function () { toChat(f, n2); });
     d.appendChild(n2);
-    if (opt.mail) {
-      var n3 = note(), form = document.createElement("div"); form.className = "mailf hidden";
-      form.innerHTML = '<input type="email" class="field" inputmode="email" autocomplete="email" placeholder="name@mail.ru"><button class="main">Отправить письмо</button>';
-      btn("gb", "✉️ Прислать на почту", function () { form.classList.toggle("hidden"); if (!form.classList.contains("hidden")) form.querySelector("input").focus(); });
-      d.appendChild(form); d.appendChild(n3);
-      form.querySelector("button").onclick = function () {
-        var b = this, to = form.querySelector("input").value.trim();
-        if (!to) { form.querySelector("input").focus(); return; }
-        b.disabled = true; say(n3, "⏳ Отправляем письмо…");
-        post("fmail", { t: f.token, email: to }).then(function (r) {
-          b.disabled = false;
-          say(n3, (r.status === "ok" ? "✅ " : "") + esc(r.text || "Письмо сейчас не ушло. Попробуйте ещё раз или напишите нам."), r.status === "ok" ? "good" : "bad");
-          if (r.status === "ok") form.classList.add("hidden");
-        }).catch(function () { b.disabled = false; say(n3, "Нет связи. Попробуйте ещё раз.", "bad"); });
-      };
-    }
     return d;
+  }
+  // Почта по заказу (Сергей через KATE 23.12.2026, по образцу «Выписок ЕГРН»): письмо уже уходило — видно, куда и когда,
+  // и «Отправить на почту ещё раз» одним нажатием на ту же почту; вернулось — «не дошло» и сразу ввод адреса;
+  // не уходило — «Отправить на почту» с вводом адреса
+  function mailLine(m) {
+    return "📧 Уже отправлено на почту <b>" + esc(m.to) + "</b>" + (m.at ? " " + esc(m.at) : "") + ". Не видно — посмотрите «Спам».";
+  }
+  function mailBox(o) {
+    var box = document.createElement("div"); box.className = "mailbox";
+    var area = document.createElement("div"), n = document.createElement("div"); n.className = "dlnote hidden";
+    box.appendChild(area); box.appendChild(n);
+    var send = function (b, args) {
+      b.disabled = true; say(n, "⏳ Отправляем письмо…");
+      args.order_id = o.id;
+      post("fmail", args).then(function (r) {
+        b.disabled = false;
+        say(n, (r.status === "ok" ? "✅ " : "") + esc(r.text || "Письмо сейчас не ушло. Попробуйте ещё раз или напишите нам."), r.status === "ok" ? "good" : "bad");
+        if (r.status === "ok" && r.mail) { o.mail = r.mail; (o.files || []).forEach(function (f) { f.mail = r.mail; }); draw(); }
+      }).catch(function () { b.disabled = false; say(n, "Нет связи. Попробуйте ещё раз.", "bad"); });
+    };
+    var draw = function () {
+      var m = o.mail, h = "";
+      if (m && m.bounced) h = '<div class="dlnote bad">⚠️ Письмо на <b>' + esc(m.to) + "</b>" + (m.at ? " " + esc(m.at) : "") + " не дошло — проверьте адрес и введите верный:</div>";
+      else if (m) h = '<div class="dlnote good">' + mailLine(m) + '</div><button class="gb" data-again="1">✉️ Отправить на почту ещё раз</button>' +
+        '<button class="link" data-other="1">На другую почту</button>';
+      else h = '<button class="gb" data-other="1">✉️ Отправить на почту</button>';
+      area.innerHTML = h + '<div class="mailf' + (m && m.bounced ? "" : " hidden") + '"><input type="email" class="field" inputmode="email" autocomplete="email" placeholder="name@mail.ru"><button class="main">Отправить письмо</button></div>';
+      var form = area.querySelector(".mailf"), inp = form.querySelector("input");
+      var ag = area.querySelector("[data-again]"), ot = area.querySelector("[data-other]");
+      if (ag) ag.onclick = function () { send(ag, { again: 1 }); };
+      if (ot) ot.onclick = function () { form.classList.toggle("hidden"); if (!form.classList.contains("hidden")) inp.focus(); };
+      form.querySelector("button").onclick = function () {
+        var to = inp.value.trim();
+        if (!to) { inp.focus(); return; }
+        send(this, { email: to });
+      };
+    };
+    draw();
+    return box;
   }
   function rub(n) { return n + " ₽"; }
   $("doc-zoom").onclick = function () { var b = $("doc-pages"), big = b.classList.toggle("big"); this.textContent = big ? "🔍 Мельче" : "🔍 Крупнее"; };
@@ -429,7 +465,7 @@
     }, 5000);
   }
 
-  window.KG = { post: post, show: show, openLink: openLink, payOrder: payOrder, saveFile: saveFile, fileRow: fileRow, viewDoc: viewDoc, DOC: DOC, share: share, toChat: toChat, PLATFORM: PLATFORM, INIT: INIT, API: API, W: W, PREVIEW: PREVIEW,
+  window.KG = { post: post, show: show, openLink: openLink, payOrder: payOrder, saveFile: saveFile, fileRow: fileRow, mailBox: mailBox, viewDoc: viewDoc, DOC: DOC, share: share, toChat: toChat, PLATFORM: PLATFORM, INIT: INIT, API: API, W: W, PREVIEW: PREVIEW,
                 setAppOnly: function (v) { S.appOnly = !!v; destLabel(); $("close").textContent = v ? "Открыть переписку" : "Вернуться в чат"; } };  // кабинет админа — admin.js
 
   // --- старт ---

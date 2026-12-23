@@ -164,8 +164,10 @@
         var n = document.createElement("small"); n.textContent = "Заказ " + o.id + " от " + o.created.split("-").reverse().join("."); d.appendChild(n);
         var st = document.createElement("span"); st.className = "st"; st.textContent = o.status_text; d.appendChild(st);
         (o.files || []).forEach(function (f) {
-          d.appendChild(K.fileRow(f, { full: true, mail: true }));
+          f.mail = o.mail;
+          d.appendChild(K.fileRow(f, { full: true }));
         });
+        if ((o.files || []).length) d.appendChild(K.mailBox(o));
         var acts = document.createElement("div"); acts.className = "acts2";
         if (o.pay_url) { var pb = document.createElement("button"); pb.textContent = "Оплатить"; pb.onclick = function () { K.payOrder(o.id, o.pay_url, pb, function () { orders(true); }); }; acts.appendChild(pb); }
         var cb = document.createElement("button"); cb.className = "g"; cb.textContent = "Переписка"; cb.onclick = K.openChat; acts.appendChild(cb);

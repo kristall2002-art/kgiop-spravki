@@ -94,6 +94,8 @@ button.link{background:none;border:0;padding:4px 8px 4px 0;color:var(--acc);font
 .dlnote.good{background:rgba(31,122,77,.12)}.dlnote.bad{background:rgba(179,38,30,.10)}.dlnote.hidden{display:none}
 .dlnote button.link{display:block;margin-top:4px}
 .mailf{display:flex;flex-direction:column;gap:8px}.mailf.hidden{display:none}
+.mailbox{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.dlnote.loud{border:2px solid #e0a100;background:#fff8e1;color:#222;font-size:15px}
 .doc{display:flex;flex-direction:column;gap:10px;margin:10px 0;overflow-x:auto}
 .doc img{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
 .doc.big img{width:200%;max-width:none}
