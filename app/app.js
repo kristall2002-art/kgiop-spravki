@@ -9,7 +9,7 @@
   var INIT = W ? W.initData : "";
   var PREVIEW = INIT ? "" : (Q.get("preview") || "");
   var API = "https://rinazolotareva.ru/kgiop-api/";  // посредник на reg.ru: адрес нашего сервера из России не открывается (02.12.2026)
-  var SITE = "https://kristall2002-art.github.io/kgiop-spravki/";
+  var SITE = new URL("../", location.href).href;  // согласие и оферта — с того же адреса, что приложение: их два, github.io и spravki-app.vseti-site.ru (Проектирование e4b44c99)
 
   var S = { services: [], picked: [], order: "", address: "", files: 0, payUrl: "", price: 0, egrnBot: {},
             mode: "file", addr: "", addrOk: false, asked: 0, job: "" };
