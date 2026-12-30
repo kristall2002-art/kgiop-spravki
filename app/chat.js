@@ -170,7 +170,7 @@
         if ((o.files || []).length) d.appendChild(K.mailBox(o));
         var acts = document.createElement("div"); acts.className = "acts2";
         if (o.pay_url) { var pb = document.createElement("button"); pb.textContent = "Оплатить"; pb.onclick = function () { K.payOrder(o.id, o.pay_url, pb, function () { orders(true); }); }; acts.appendChild(pb); }
-        if (o.pay_url) { var ib = document.createElement("button"); ib.textContent = "📱 Оплатить с iPhone"; ib.onclick = function () { K.payOrder(o.id, o.pay_url, ib, function () { orders(true); }, true); }; acts.appendChild(ib); }
+        if (o.pay_url) { var ib = document.createElement("button"); ib.textContent = "🌐 Оплатить в браузере"; ib.onclick = function () { K.payOrder(o.id, o.pay_url, ib, function () { orders(true); }, true); }; acts.appendChild(ib); }
         var cb = document.createElement("button"); cb.className = "g"; cb.textContent = "Переписка"; cb.onclick = K.openChat; acts.appendChild(cb);
         if (o.receipt) {
           var rb = document.createElement("button"), rn = document.createElement("div"); rb.className = "g"; rb.textContent = "🧾 Копия чека";
