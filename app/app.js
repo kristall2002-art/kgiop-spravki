@@ -391,12 +391,12 @@
         return;
       }
       if (!r.ok) { err.textContent = (S.appOnly ? (r.error || "").replace("напишите нам в чат с ботом", "напишите нам в разделе «Переписка»") : r.error) || "Не получилось. Попробуйте ещё раз."; err.classList.remove("hidden"); return; }
-      S.order = r.order_id; S.payUrl = r.pay_url || ""; S.price = r.price;
+      S.order = r.order_id; S.payUrl = r.pay_url || ""; S.price = r.price; S.iphone = !!r.iphone_url;
       $("pay-summary").textContent = "🧾 Заказ " + r.order_id + "\n" + summary();
       if (r.test) {
         $("pay-icon").textContent = "🧪"; $("pay-title").textContent = "Просмотр: оплата выключена";
         $("pay-text").textContent = "В настоящем приложении здесь откроется оплата ЮKassa, а в чат с ботом придёт заказ с кнопкой «Оплатить».";
-        $("pay-again").classList.add("hidden");
+        $("pay-again").classList.add("hidden"); $("pay-iphone").classList.add("hidden");
       } else {
         $("pay-text").textContent = (r.again ? "Этот заказ уже создан — даём ту же ссылку. " : "")
           + "Оплатите заказ на странице ЮKassa. Оплата подтвердится сама в течение минуты. Ссылка действует 1 час."
@@ -405,6 +405,7 @@
           S.badMail = (d === "email" ? body.email : body.contact) || ""; mailHint();
           $("pay-text").textContent += " В адресе почты, похоже, ошибка: чек туда не придёт, копия чека будет в разделе «Мои заказы».";
         }
+        iphoneHint();
         $("pay-icon").textContent = "💳"; $("pay-title").textContent = "Оплата открыта"; $("pay-again").classList.remove("hidden");
         openLink(S.payUrl); watch();
       }
@@ -419,7 +420,14 @@
   };
   // Кнопка оплаты готового заказа: сервер спрашивает ЮKassa о прежних платежах и даёт рабочую ссылку (16.12.2026).
   // На экране оплаты «уже оплачен» не пишем: он сам сменится на «Оплата получена». Сервер не ответил — fallback, ссылка, что уже есть
-  function payOrder(id, fallback, btn, done) {
+  // «Оплатить с iPhone» (iphone): на iPhone во встроенном окне страница ЮKassa белая — сервер даёт адрес страницы перехода,
+  // она открывает оплату в Safari (задание KATE c9906409, 30.12.2026). Не дал (ссылку не завернуть) — обычная ссылка.
+  var IPHONE_LINE = "С iPhone нажмите «Оплатить с iPhone» — оплата откроется в Safari.";
+  function iphoneHint() {
+    $("pay-iphone").classList.toggle("hidden", !S.iphone);
+    if (S.iphone) $("pay-text").textContent += " " + IPHONE_LINE;
+  }
+  function payOrder(id, fallback, btn, done, iphone) {
     var t = btn && btn.textContent;
     if (btn) { btn.disabled = true; btn.textContent = "⏳ Создаём ссылку на оплату…"; }
     function end(url, paid, error) {
@@ -427,7 +435,7 @@
       if (url) openLink(url); else if (error && !(paid && btn && btn.id === "pay-again")) alert(S.appOnly ? error.replace("напишите нам в чат с ботом", "напишите нам в разделе «Переписка»") : error);
       if (done) done(url, paid);
     }
-    post("order", { pay: id }).then(function (r) { end(r.ok ? r.pay_url : "", !!r.paid, r.error || "Не получилось. Попробуйте ещё раз."); })
+    post("order", { pay: id }).then(function (r) { end(r.ok ? (iphone && r.iphone_url) || r.pay_url : "", !!r.paid, r.error || "Не получилось. Попробуйте ещё раз."); })
       .catch(function () { end(fallback || "", false, "Нет связи с сервером. Попробуйте ещё раз."); });
   }
   $("pay-again").onclick = function () {
@@ -435,9 +443,13 @@
       if (url) {
         S.payUrl = url; $("pay-icon").textContent = "💳"; $("pay-title").textContent = "Оплата открыта";
         $("pay-text").textContent = "Оплатите заказ на странице ЮKassa. Оплата подтвердится сама в течение минуты. Ссылка действует 1 час.";
+        iphoneHint();
       }
       watch();  // оплачен по прежней ссылке — экран обновится сам
     });
+  };
+  $("pay-iphone").onclick = function () {
+    payOrder(S.order, "", this, function () { watch(); }, true);
   };
   $("close").onclick = function () { if (S.appOnly && window.KG && KG.openChat) { KG.openChat(); return; } try { if (W && W.close) { W.close(); return; } } catch (e) {} history.back(); };
   Array.prototype.forEach.call(document.querySelectorAll("[data-back]"), function (b) {
@@ -455,7 +467,7 @@
           $("pay-text").textContent = S.appOnly ? "Заказ в работе. Следующие шаги и готовые документы — в разделе «Переписка»." : ((S.mode === "address" || !kgiop())
             ? "Заказ в работе. Заказываем выписку ЕГРН — готовую пришлём в чат с ботом" + (kgiop() ? ", затем по ней подтвердите адрес, и отправим запрос в КГИОП." : ".")
             : "Заказ в работе. Вернитесь в чат с ботом и подтвердите адрес объекта — после этого отправим запрос в КГИОП.");
-          $("pay-again").classList.add("hidden");
+          $("pay-again").classList.add("hidden"); $("pay-iphone").classList.add("hidden");
         } else if (r.ok && r.status === "cancelled") {
           clearInterval(timer);
           $("pay-icon").textContent = "⌛"; $("pay-title").textContent = "Ссылка на оплату истекла";

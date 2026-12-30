@@ -82,7 +82,7 @@
           row.forEach(function (b) {
             var btn = document.createElement("button"); btn.textContent = b.t || "";
             btn.onclick = function () {
-              if (b.pay) { K.payOrder(b.pay, b.url, btn); return; }  // оплата — всегда рабочей ссылкой, не той, что в кнопке
+              if (b.pay) { K.payOrder(b.pay, b.url, btn, null, b.iphone); return; }  // оплата — всегда рабочей ссылкой, не той, что в кнопке
               if (b.url && /^https:\/\/spravki\.vseti-site\.ru\//.test(b.url)) { dlUrl(b.url); return; }  // «Скачать справку» — методом площадки
               if (b.url) { K.openLink(b.url); return; }
               if (b.cb === "order_start") { K.show("s-svc"); return; }  // заказ — экранами приложения: там же выписка и оплата
@@ -170,6 +170,7 @@
         if ((o.files || []).length) d.appendChild(K.mailBox(o));
         var acts = document.createElement("div"); acts.className = "acts2";
         if (o.pay_url) { var pb = document.createElement("button"); pb.textContent = "Оплатить"; pb.onclick = function () { K.payOrder(o.id, o.pay_url, pb, function () { orders(true); }); }; acts.appendChild(pb); }
+        if (o.pay_url) { var ib = document.createElement("button"); ib.textContent = "📱 Оплатить с iPhone"; ib.onclick = function () { K.payOrder(o.id, o.pay_url, ib, function () { orders(true); }, true); }; acts.appendChild(ib); }
         var cb = document.createElement("button"); cb.className = "g"; cb.textContent = "Переписка"; cb.onclick = K.openChat; acts.appendChild(cb);
         if (o.receipt) {
           var rb = document.createElement("button"), rn = document.createElement("div"); rb.className = "g"; rb.textContent = "🧾 Копия чека";
